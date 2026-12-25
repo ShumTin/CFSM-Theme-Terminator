@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="apiBase" content="">
+  <meta name="backgroundImage" content="">
+
+  
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="icon" href="./assets/sun-CrGSky3m.svg">
+  <link rel="preload" href="./assets/earth-preview-uGOC7fqh.webp" as="image" fetchpriority="high">
+  <title></title>
+  <script>
+    ;(() => {
+      let color = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      try {
+        const base = document.querySelector('meta[name="apiBase"]')?.content.split(',')[0] || location.origin
+        const saved = localStorage.getItem('terminator.color:' + new URL(base).origin)
+        if (saved === 'dark' || saved === 'light') color = saved
+      } catch {}
+      document.documentElement.dataset.theme = color
+      document.documentElement.style.colorScheme = color
+    })()
+    window.addEventListener('error', function (event) {
+      const el = event.target
+      if (el.tagName !== 'SCRIPT' && el.rel !== 'stylesheet') return
+      const alert = document.getElementById('bootError')
+      if (alert) alert.hidden = false
+    }, true)
+  </script>
+  <script type="module" crossorigin src="./assets/index-DhlzB-sy.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/charts-DWFt1tLu.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-BQQx4mr1.css">
+</head>
+<body data-tab="overview">
+  <p id="bootError" role="alert" hidden>主题资源加载失败，请检查 assets 目录。Theme assets failed to load.</p>
+  <div id="app"></div>
+</body>
+</html>
