@@ -308,6 +308,27 @@ async function disabledFields() {
   } finally { await server.close() }
 }
 
+async function checkGlobeDrag(page) {
+  const box = await page.locator('#earth').boundingBox()
+  const x = box.x + box.width * 0.53
+  const y = box.y + box.height * 0.7
+  // 通过节点的实际位移检查拖动与自转，避免把贴图重绘误判为恢复旋转。
+  const position = () => page.locator('#pins .pin').evaluate(pin => parseFloat(pin.style.left))
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  const initial = await position()
+  await page.mouse.move(x - 40, y, { steps: 5 })
+  await pause(180)
+  const held = await position()
+  assert.ok(Math.abs(held - initial) > 8)
+  await pause(900)
+  assert.equal(await position(), held)
+  await page.mouse.up()
+  await pause(300)
+  assert.equal(await position(), held)
+  await page.waitForFunction(left => parseFloat(document.querySelector('#pins .pin').style.left) !== left, held, { timeout: 1200 })
+}
+
 async function globeLoading() {
   const server = await fixture([record('first', 'Tokyo', 'JP')])
   server.config.preferred_theme = 'light'
@@ -327,6 +348,7 @@ async function globeLoading() {
     await page.locator('#earth[data-ready=yes]').waitFor()
     assert.equal(images.length, 2)
     assert.ok(images.every(path => !path.includes('nightmap')))
+    await checkGlobeDrag(page)
     await page.locator('#themeToggle').click()
     await until(() => images.some(path => path.includes('nightmap')))
     await page.locator('[data-mode=map]').click()
@@ -337,7 +359,7 @@ async function globeLoading() {
     assert.equal(server.count('/api/servers'), 1)
     assert.equal(server.count('/api/config'), 1)
     await page.close()
-    console.log('地图未请求高清贴图，切换到地球和深色主题时按需加载且不重复。')
+    console.log('地球拖动期间保持静止，松手后短暂停留再自转，高清贴图按需加载且不重复。')
   } finally { await server.close() }
 }
 

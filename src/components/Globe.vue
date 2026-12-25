@@ -84,9 +84,9 @@ function sync() {
   }
 }
 
-function rest() {
+function rest(delay = 2500) {
   clearTimeout(resume)
-  resume = window.setTimeout(() => { resume = 0; focus = ''; sync(); position() }, 2500)
+  resume = window.setTimeout(() => { resume = 0; focus = ''; sync(); position() }, delay)
   sync()
 }
 function reset() {
@@ -128,7 +128,7 @@ function move(event) {
 }
 function release() {
   drag = null
-  rest()
+  rest(800)
 }
 function enter(event) {
   if (event.pointerType !== 'touch') { hovering = true; sync() }
@@ -236,7 +236,7 @@ defineExpose({ locate })
       <button id="out" :aria-label="t('缩小', 'Zoom out')" @click="zoom(-0.2)"><Icon name="Minus" /></button>
     </div>
     <span v-if="failed" class="textureError" role="alert">{{ t('地球贴图加载失败', 'Globe texture failed to load') }}</span>
-    <dialog ref="picker" class="challenge clusterPicker" @close="rest" @click.self="picker.close()">
+    <dialog ref="picker" class="challenge clusterPicker" @close="rest()" @click.self="picker.close()">
       <div>
         <button class="close iconbutton" :aria-label="t('关闭', 'Close')" @click="picker.close()"><Icon name="X" /></button>
         <h3>{{ t('选择节点', 'Choose server') }}</h3>
