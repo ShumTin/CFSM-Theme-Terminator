@@ -1,0 +1,191 @@
+/* 浅色主题只改变配色和明暗层次，尺寸沿用两种主题共用的布局。 */
+:root{color-scheme:dark}
+:root[data-theme=light]{
+  color-scheme:light;
+  --bg:#f3f7fc;--ink:#152942;--muted:#4c617a;--faint:#5d7189;--line:#dce5f0;
+  --accent:#295fa1;--rx:#1469b8;--tx:#b34d1b;--ok:#007765;--slow:#955800;--down:#bd3049;
+  --violet:#7640c2;--indigo:#4457be;--rose:#bd326b;--cyan:#00748d;--gold:#8e6500;--lime:#497827;
+  --paper:#fff;--soft:#ebf1f8;--hover:#eef5fc;--selected:#deebfb;--edge:#cedbeb;--action:#244e83;
+  --panelShadow:0 2px 4px #21375404,0 7px 22px #21375408;
+  --menuShadow:0 3px 8px #1a3d600a,0 15px 42px #1a3d601c
+}
+:where([data-theme=light]) button:hover{color:var(--ink)}
+[data-theme=light] .iconbutton{color:var(--muted)}
+[data-theme=light] .iconbutton:hover,[data-theme=light] #tools button:hover{background:var(--selected);color:var(--action)}
+[data-theme=light] #eventLog[aria-expanded=true],[data-theme=light] body:has(#panel[open] #settingsRoot) #prefs{color:var(--action);background:var(--selected)}
+[data-theme=light] .flag{box-shadow:0 0 0 1px #294c7612}
+[data-theme=light] .dot{box-shadow:none}
+[data-theme=light] .ok .dot{background:#059f86}
+[data-theme=light] .down .dot{background:#da465d}
+
+/* 总览、白昼地球和地图 */
+[data-theme=light] #overviewStats .statBlock:not([hidden])~.statBlock{border-color:var(--line)}
+[data-theme=light] :is(.statTitle,.states button,.statVolumes small,.summaryNode small,.statTitle svg,.summaryLink>svg){color:var(--muted)}
+[data-theme=light] #total,[data-theme=light] .summaryNode{color:#314a66}
+[data-theme=light] .slash{color:var(--faint)}
+[data-theme=light] .states .down{background:#fff4f5;border-color:#f2d4db;color:#934255}
+[data-theme=light] .states .down strong{color:var(--down)}
+[data-theme=light] .states button:is(:hover,[aria-pressed=true]){color:var(--tone)}
+[data-theme=light] .summaryLink:hover :is(.summaryNode,svg){color:var(--rx)}
+[data-theme=light] #trafficSum,[data-theme=light] #monthAmounts:not([hidden])+#lifetimeAmounts,[data-theme=light] #billingStats .statNote{color:var(--muted)}
+[data-theme=light] #peakValue.hot,[data-theme=light] .soon{color:var(--slow)}
+[data-theme=light] #space:not(.flat):before{background:linear-gradient(90deg,var(--bg),transparent 14%,transparent 88%,var(--bg))}
+[data-theme=light] #space:not(.flat):after{background:linear-gradient(180deg,transparent 65%,#f3f7fc38 81%,var(--bg))}
+@media(max-width:760px){
+  [data-theme=light] #space:not(.flat):before{background:linear-gradient(180deg,var(--bg),transparent 12%)}
+}
+[data-theme=light] .pin .dot{border-color:white;box-shadow:0 0 0 1.5px var(--tone),0 1px 8px #11364e57}
+[data-theme=light] .pin .dot:after{border-color:#ffffffde;background:#ffffff35;box-shadow:0 0 0 1px color-mix(in srgb,var(--tone) 43%,transparent)}
+[data-theme=light] .pin .leader{background:linear-gradient(90deg,transparent 5px,#fbfdff 7px,#fff9);box-shadow:0 1px 1px #18335266}
+[data-theme=light] .flat .pin .leader{background:linear-gradient(90deg,transparent 5px,#486a8a 7px,#6b88ac);box-shadow:none}
+[data-theme=light] .pinlabel{background:#fffffff2;color:var(--ink);border-color:#ffffffed;box-shadow:0 1px 3px #1838591c,0 4px 14px #11335824}
+[data-theme=light] .flat .pinlabel{border-color:#c6d8e9}
+[data-theme=light] .pin.down .pinlabel{border-color:#f2a8b6;background:#fff6f7}
+[data-theme=light] .pin:is(:hover,.highlight,:focus-visible) .pinlabel{border-color:var(--tone);background:var(--paper)}
+[data-theme=light] .cluster:after{background:var(--paper)}
+[data-theme=light] .modes,[data-theme=light] #tools{background:#ffffffe8;border-color:#d2dfed;box-shadow:0 2px 10px #2442630e}
+[data-theme=light] #tools button+button{border-color:var(--line)}
+[data-theme=light] .modes [aria-pressed=true]{color:var(--action);--pill:var(--selected);--pill-shadow:none}
+
+/* 节点工具栏、筛选及排序 */
+[data-theme=light] h2 span{background:#e3ecf6;color:var(--muted)}
+[data-theme=light] #resultCount{background:none;color:var(--muted)}
+[data-theme=light] .segments{background:#e8eff8;border-color:#dce6f1}
+[data-theme=light] .segments button{color:var(--muted)}
+[data-theme=light] .segments button[aria-pressed=false]:hover{background:#ffffff8f;color:var(--ink)}
+[data-theme=light] .segments [aria-pressed=true]{--pill:white;color:var(--ink);--pill-shadow:0 1px 4px #2745681c,0 0 0 1px #25436207}
+[data-theme=light] :is(#groups,.badges) span{opacity:1}
+[data-theme=light] .badges button{color:var(--muted);border-color:#d5e0ec;background:#ffffff85}
+[data-theme=light] .badges button:hover{color:var(--ink);border-color:#9db6cf}
+[data-theme=light] .badges button[aria-pressed=true]{color:var(--tone);border-color:color-mix(in srgb,var(--tone) 45%,#fff);background:color-mix(in srgb,var(--tone) 6%,#fff)}
+[data-theme=light] #nodeToolbar #regionTag{color:var(--action);background:#e7f2ff;border-color:#a8c8ed}
+[data-theme=light] .search,[data-theme=light] .menuTrigger,[data-theme=light] #sortBox,[data-theme=light] #clear{background:var(--paper);color:var(--ink);border-color:#d5e1ee}
+[data-theme=light] #cardSort{background:none}
+[data-theme=light] .search svg,[data-theme=light] .menuTrigger svg,[data-theme=light] #clear svg,[data-theme=light] .search input::placeholder{color:var(--faint)}
+[data-theme=light] .search kbd{color:var(--muted);background:var(--bg);border-color:var(--line)}
+[data-theme=light] #clearSearch:hover,[data-theme=light] #reverseSort:hover{background:var(--soft)}
+[data-theme=light] .menuTrigger:is(:hover,[aria-expanded=true]),[data-theme=light] #sortBox:is(:hover,:has([aria-expanded=true])),[data-theme=light] #clear:hover,[data-theme=light] .search:hover{border-color:#9fb7d2}
+[data-theme=light] .search:focus-within{border-color:#679bd5;box-shadow:0 0 0 3px #4588df18}
+[data-theme=light] #filterButton.filtered{background:var(--selected);border-color:#9cbde1}
+[data-theme=light] #reverseSort:before{background:var(--line)}
+[data-theme=light] .choiceMenu{border-color:var(--line);background:var(--paper);box-shadow:var(--menuShadow);scrollbar-color:#c6d4e5 transparent}
+[data-theme=light] .choiceMenu button{color:#354d66}
+[data-theme=light] .choiceMenu button:is(:hover,:focus-visible){background:var(--hover);color:var(--ink)}
+[data-theme=light] .choiceMenu button[aria-checked=true]{background:var(--selected);color:var(--action)}
+[data-theme=light] #sortMenu button:nth-child(2){border-color:var(--line)}
+[data-theme=light] .menuHeading{color:var(--muted)}
+
+/* 卡片和列表 */
+[data-theme=light] .nodeCard{border-color:var(--line);background:radial-gradient(ellipse at 95% -28%,#d8f0f57a,transparent 58%),var(--paper);box-shadow:var(--panelShadow)}
+[data-theme=light] .nodeCard.down{background:linear-gradient(158deg,#fff7f8,white 66%);border-color:#efd6de}
+[data-theme=light] .nodeCard:is(:hover,:focus-within){border-color:color-mix(in srgb,var(--tone) 36%,var(--line));box-shadow:0 6px 20px #1c486615}
+[data-theme=light] :is(.cardName small,.cardMeta,.cardMeta svg,.gauge small,.resetDays,.traffic .sum,.traffic .metric small,.traffic .sum svg,.locateCard,.missing,.emptyProbes){color:var(--faint)}
+[data-theme=light] :is(.gauge,.probeHead,.rowExpiry,.record time){color:var(--muted)}
+[data-theme=light] :is(.gauge strong,.traffic .metric,.rowname,.rowMeter strong){color:var(--ink)}
+[data-theme=light] .cardStatus .tag{background:color-mix(in srgb,var(--tone) 6%,white);border-color:color-mix(in srgb,var(--tone) 16%,white)}
+[data-theme=light] .gauge i,[data-theme=light] .down .gauge:not(:last-child) i,[data-theme=light] .rowMeter i{background:#e7eef6}
+[data-theme=light] .gauge b,[data-theme=light] .rowMeter b{background:#4796dd}
+[data-theme=light] .gauge:nth-child(2) b,[data-theme=light] .rowMemory b{background:#2eae98}
+[data-theme=light] .gauge:nth-child(3) b,[data-theme=light] .rowDisk b{background:#859abc}
+[data-theme=light] .gauge:nth-child(4) b,[data-theme=light] .rowTraffic b{background:#dc955a}
+[data-theme=light] .rowMeter.hot b{background:var(--down)}
+[data-theme=light] .rowMeter.hot strong{color:var(--down)}
+[data-theme=light] :is(.traffic,.probeGrid,.emptyProbes,.emptyProbes span:only-child){border-color:var(--line)}
+[data-theme=light] .locateCard:is(:hover,:focus-visible){background:var(--soft);color:var(--action)}
+[data-theme=light] .offlineVeil>span{background:#ffffffe0;box-shadow:0 0 24px 17px #ffffffe0}
+[data-theme=light] .offlineVeil small{color:var(--muted)}
+[data-theme=light] .probe:is(:hover,:focus-visible):before{background:#2c588608}
+[data-theme=light] .absent{--shade:#c9d5e4}
+[data-theme=light] .probeHead .absent,[data-theme=light] .readings .absent{color:var(--faint)}
+[data-theme=light] .miniChart{background:linear-gradient(transparent 95%,var(--line) 95%)}
+[data-theme=light] .strip .low{--shade:#099c84}
+[data-theme=light] .strip .mid{--shade:#cd8323}
+[data-theme=light] .strip .high{--shade:#dc425b}
+[data-theme=light] .strip i.timeout b{background:repeating-linear-gradient(135deg,#d23352 0 2px,#ffadc1 2px 4px)}
+[data-theme=light] .gridbox,[data-theme=light] #tablePanel,[data-theme=light] #events{background:var(--paper);border-color:var(--line);box-shadow:var(--panelShadow)}
+[data-theme=light] #tablePanel table{color:#243d56}
+[data-theme=light] #tablePanel thead{background:#e9f0f8}
+[data-theme=light] #tablePanel th,[data-theme=light] :is(.rowCPU,.rowMemory,.rowDisk,.rowTraffic):before{color:var(--muted)}
+[data-theme=light] #tablePanel th:not([aria-sort]) svg{color:var(--faint)}
+[data-theme=light] #tablePanel tbody tr{border-color:var(--line)}
+[data-theme=light] #tablePanel tbody tr:is(:hover,:focus-within),[data-theme=light] .record:hover{background:var(--hover)}
+[data-theme=light] #tablePanel tbody tr[data-health-state=down]{background:#fff6f7}
+[data-theme=light] #tablePanel tbody tr[data-health-state=down]:hover{background:#ffedef}
+[data-theme=light] #tablePanel small,[data-theme=light] .lineNames,[data-theme=light] .readings i{color:var(--faint)}
+[data-theme=light] .pingCell:hover .lineNames{color:var(--ink)}
+[data-theme=light] .readings .extraProbes{color:var(--muted);background:var(--soft)}
+[data-theme=light] .nearExpiry{color:var(--slow)}
+[data-theme=light] #records{--accent:#345b85}
+
+/* 详情和历史曲线 */
+[data-theme=light] body[data-tab=detail] main{background:radial-gradient(ellipse 56% 320px at 75% 2%,#dceafb88,transparent 92%)}
+[data-theme=light] #nodePage{--edge:var(--line);--label:var(--muted);--surface:var(--paper)}
+[data-theme=light] #detailName small{color:#46617f}
+[data-theme=light] .nodeLabels span:not(.tag){color:var(--muted);border-color:var(--edge);background:#ffffffbf}
+[data-theme=light] .separator{color:var(--faint)}
+[data-theme=light] .detailPanel{box-shadow:var(--panelShadow)}
+[data-theme=light] #nodeFacts{background:linear-gradient(135deg,#fafdff,white 55%)}
+[data-theme=light] #nodeFacts:before{background:var(--line)}
+[data-theme=light] .fact+.fact{border-color:var(--line)}
+[data-theme=light] .fact dd{color:#1c3650}
+[data-theme=light] .instant button{color:var(--muted)}
+[data-theme=light] .instant button:hover{color:var(--action);background:var(--hover);box-shadow:0 0 0 3px var(--hover)}
+[data-theme=light] .instant .absent{color:var(--faint)}
+[data-theme=light] #chartControls #chartType [aria-pressed=true]{color:var(--action);--pill:white;--pill-shadow:0 1px 4px #2745681c}
+[data-theme=light] #historyPanel{background:#f9fbfe}
+[data-theme=light] .plotMeta span{border-color:var(--line);background:var(--paper)}
+@media(max-width:649px){[data-theme=light] .plotMeta span{background:none}}
+[data-theme=light] .plotMeta b,[data-theme=light] .plotActions button{color:#324b66}
+[data-theme=light] .plotActions :is(#toggleProbes,#detailRefresh){background:var(--paper);color:#344e6e;border-color:var(--edge)}
+[data-theme=light] .plotActions :is(#toggleProbes,#detailRefresh):hover{color:var(--action);background:var(--hover);border-color:#a2bcd8}
+[data-theme=light] .plotActions #detailRefresh.refreshing{color:var(--ok)}
+[data-theme=light] .plotActions [role=switch] i{background:#bbcadd}
+[data-theme=light] .plotActions [aria-checked=true] i{background:#416faa}
+[data-theme=light] .plotActions [role=switch] i:after{background:white;box-shadow:0 1px 3px #22395533}
+[data-theme=light] .resourceCard{border-color:var(--line);background:white;box-shadow:0 2px 7px #1b456306}
+[data-theme=light] .resourceCard:is(:hover,:focus-within){border-color:#b4c7df}
+[data-theme=light] .resourceHead :is(h4,strong){color:var(--ink)}
+[data-theme=light] :is(.metricLegend,.plotX,.plotY,.plotEmpty){color:var(--muted)}
+[data-theme=light] .graphPad{background:linear-gradient(#e5edf6,#e5edf6) center/100% 1px no-repeat;border-color:var(--line)}
+[data-theme=light] .gridMid{border-color:#7795b41f}
+[data-theme=light] .graphCursor{border-color:#4766889c}
+[data-theme=light] .graphCursor b{border-color:white;box-shadow:0 0 4px #29486640}
+[data-theme=light] .pingTask{border-color:var(--line);background:white;color:var(--ink)}
+[data-theme=light] .pingTask:hover{border-color:#a2b9d3}
+[data-theme=light] .pingTask[aria-pressed=false]{opacity:1;background:var(--soft);color:var(--muted)}
+[data-theme=light] .pingTask[aria-pressed=false] b{color:var(--muted)}
+[data-theme=light] .pingTask small{color:var(--muted);border-color:var(--line)}
+[data-theme=light] .pingTask .hasLoss{color:var(--down)}
+[data-theme=light] .lossStrip i{background:#ccd8e5}
+[data-theme=light] .lossStrip .clean{background:#66bcad}
+[data-theme=light] .lossStrip .warn{background:#d79139}
+[data-theme=light] .lossStrip .loss{background:#db465b}
+[data-theme=light] .lossStrip i:hover{filter:brightness(.85)}
+
+/* 读数浮层、节点选择和显示偏好 */
+[data-theme=light] #cardTip,[data-theme=light] #plotTip{color:#263f5b;background:white;border-color:var(--edge);box-shadow:0 4px 18px #27456629}
+[data-theme=light] #cardTip.sampleTip:after{background:white;border-color:var(--edge)}
+[data-theme=light] #plotTip time{color:var(--muted)}
+[data-theme=light] #plotTip b{color:var(--ink)}
+[data-theme=light] dialog,[data-theme=light] #panel:has(#settingsRoot){background:white;border-color:var(--line);box-shadow:var(--menuShadow)}
+[data-theme=light] dialog::backdrop{background:#2544683d}
+[data-theme=light] #inside hr,[data-theme=light] .prefTop,[data-theme=light] .prefScroll section+section{border-color:var(--line)}
+[data-theme=light] #settingsRoot{--accent:#426fa3;color:#304961}
+[data-theme=light] .prefScroll{scrollbar-color:#baccde transparent}
+[data-theme=light] .prefScroll section>h3,[data-theme=light] #statsCount,[data-theme=light] #resetPrefs{color:var(--faint)}
+[data-theme=light] .prefToggle:hover,[data-theme=light] #resetPrefs:hover{color:var(--action)}
+[data-theme=light] #settingsRoot .prefToggle input{background:#c3d0df;box-shadow:inset 0 0 0 1px #b6c4d6}
+[data-theme=light] #settingsRoot .prefToggle input:checked{background:var(--accent);box-shadow:inset 0 0 0 1px #395f91}
+[data-theme=light] .prefToggle input:before{background:white;box-shadow:0 1px 3px #203c5b38}
+[data-theme=light] .prefOptions,[data-theme=light] #settingsRoot .routeModes{background:var(--soft);border-color:var(--line)}
+[data-theme=light] .prefOptions button,[data-theme=light] #settingsRoot .routeModes button{color:var(--muted)}
+[data-theme=light] .prefOptions button:hover,[data-theme=light] #settingsRoot .routeModes button:hover{color:var(--ink)}
+[data-theme=light] .prefOptions [aria-pressed=true],[data-theme=light] #settingsRoot .routeModes [aria-pressed=true]{--pill:white;color:var(--action);--pill-shadow:0 1px 3px #1b446725}
+[data-theme=light] #statsOptions summary{color:#304961}
+[data-theme=light] #statsOptions summary:after{border-color:#637c98}
+[data-theme=light] #statsOptions>div{background:var(--bg)}
+[data-theme=light] #settingsRoot .routeOption{color:var(--muted);background:white;border-color:var(--line)}
+[data-theme=light] #settingsRoot .routeOption:has(:checked){color:#304965;background:#f0f5fb}
+[data-theme=light] #settingsRoot .routeOption:is(:hover,:focus-within){border-color:#9eb7d3}
+[data-theme=light] #settingsRoot .routeOption.dragging{background:#e6f0ff;border-color:#799ec9;box-shadow:0 4px 12px #2c527b21}
+[data-theme=light] #settingsRoot .grip{color:var(--faint)}

@@ -1,0 +1,61 @@
+/* 设置面板定位在页面顶栏下方，选项列表独立滚动。 */
+#eventLog[aria-expanded=true],body:has(#panel[open] #settingsRoot) #prefs{background:#273344;color:#fff;border-radius:50%}
+body:has(#panel[open] #settingsRoot) #space:not(.flat) #earth{touch-action:pan-y pinch-zoom}
+#panel:has(#settingsRoot){position:absolute;z-index:20;inset:var(--panelTop,53px) var(--panelRight,5vw) auto auto;margin:0;padding:0;width:min(354px,calc(100vw - 20px));max-width:none;max-height:none;border-radius:15px;background:#111a27;border:1px solid #324156;box-shadow:0 16px 62px #02050d9c;overflow:hidden}
+#panel:has(#settingsRoot) .close{width:26px;height:26px;top:12px;right:12px;z-index:2}
+#settingsRoot{--accent:#8199b7;font-size:12px;color:#c6d1e1;display:flex;flex-direction:column;max-height:calc(100dvh - var(--panelTop,53px) - 14px)}
+.prefTop,.prefToggle,.prefLine,.prefOptions,#statsOptions summary{display:flex;align-items:center;justify-content:space-between}
+.prefTop{flex:none;padding:0 47px 0 17px;border-bottom:1px solid #ffffff12;height:50px}
+#inside .prefTop h2{font-size:13px;letter-spacing:.015em;margin:0;color:var(--ink);font-weight:600}
+#resetPrefs{font-size:11px;color:#9baac1;height:30px;min-width:48px}
+#resetPrefs:hover{color:var(--ink)}
+.prefScroll{overscroll-behavior:contain;overflow-y:auto;scrollbar-color:#39485d transparent;scrollbar-width:thin;padding:0 14px 6px 17px;min-height:0;scroll-padding-block:8px}
+.prefScroll section{padding:15px 0}
+.prefScroll section+section{border-top:1px solid #ffffff16}
+.prefScroll section>h3{font:500 11px/1.6 var(--sans);letter-spacing:.06em;color:#8b9eba;margin-bottom:6px}
+.prefToggle,.prefLine,#settingsRoot .routeHeading{min-height:32px;gap:6px}
+.prefToggle{cursor:pointer}
+.prefToggle:hover{color:#fff}
+#settingsRoot .prefToggle input{appearance:none;position:relative;width:31px;height:18px;margin:0;flex:none;border-radius:12px;background:#293648;box-shadow:inset 0 0 0 1px #425065;transition:background .14s}
+.prefToggle input:before{content:"";position:absolute;inset:3px auto auto 3px;width:12px;height:12px;border-radius:50%;background:#96a7bf;box-shadow:0 1px 3px #0003;transition:transform .14s}
+#settingsRoot .prefToggle input:checked{background:#516b8a;box-shadow:inset 0 0 0 1px #7289a5}
+.prefToggle input:checked:before{background:#f1f5fc;transform:translateX(13px)}
+@media(prefers-reduced-motion:reduce){.prefToggle input:before{transition:none}}
+.prefToggle:has(:disabled){opacity:.44;cursor:default}
+.prefLine,#settingsRoot .routeHeading{margin-top:7px}
+.prefLine:has(#theme){margin:0 0 6px}
+.prefOptions,#settingsRoot .routeModes{width:68%;flex:none;background:#0a111c;border:1px solid #263245;border-radius:9px;padding:2px;gap:2px}
+.prefOptions button,#settingsRoot .routeModes button{color:#9cacbf;min-width:0;flex:1;height:24px;border-radius:6px;font-size:11px;padding:0 2px;white-space:nowrap}
+.prefOptions button:hover,#settingsRoot .routeModes button:hover{color:white}
+.prefOptions [aria-pressed=true],#settingsRoot .routeModes [aria-pressed=true]{color:#f5f8fc;--pill:#2b3a4e;--pill-shadow:inset 0 1px #ffffff12,0 1px 2px #0002}
+#statsOptions{margin:8px 0 0;font-size:inherit}
+#statsOptions summary{justify-content:flex-start;min-height:30px;color:#c2cee0;list-style:none;gap:9px}
+#statsOptions summary::-webkit-details-marker{display:none}
+#statsCount{color:#8fa2be;font:11px var(--mono)}
+#statsOptions summary:after{content:"";width:6px;height:6px;margin:0 5px 3px auto;border:solid #a1b1c6;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#statsOptions[open] summary:after{transform:rotate(225deg);margin-bottom:-3px}
+#statsOptions>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;padding:8px 10px;background:#0c1420;border-radius:10px;margin-top:4px}
+#statsOptions label{font-size:11px;min-height:32px}
+#settingsRoot .routeHeading h3{font:inherit;white-space:nowrap}
+#routeCount{display:none}
+#settingsRoot #routeOptions{gap:6px;margin:10px 0 12px}
+#settingsRoot .routeOption{font-size:11px;border-radius:7px;background:#101826;transition:translate .17s cubic-bezier(.2,.8,.25,1),scale .14s,box-shadow .14s}
+#settingsRoot .routeOption:has(:checked){background:#182333}
+#settingsRoot .routeOption.dragging{z-index:1;background:#24354a;border-color:#7e97b3;box-shadow:0 6px 15px #03081180;scale:1.025;transition-property:scale,box-shadow}
+@media(prefers-reduced-motion:reduce){#settingsRoot .routeOption.dragging{scale:none}}
+#settingsRoot .routeOption label{flex-direction:row-reverse;justify-content:space-between;gap:2px;padding:6px 7px 6px 2px;font-size:inherit;line-height:18px}
+#settingsRoot .routeOption:not(:has(:checked)) label{padding-left:8px}
+#settingsRoot #routeOptions input{width:14px;height:14px}
+#settingsRoot .grip{order:-1;flex-direction:row-reverse;font-size:10px;padding:0 5px;gap:1px}
+#settingsRoot .grip svg{width:13px}
+@media(max-width:370px){
+  .prefScroll{padding-inline:12px 9px}
+  #settingsRoot .grip{padding-inline:3px}
+  #settingsRoot .routeOption label{padding-inline:1px 5px}
+  #settingsRoot .prefOptions,#settingsRoot .routeModes{width:69%}
+}
+@media(pointer:coarse){
+  .prefToggle,.prefLine{min-height:38px}
+  .prefOptions button,#settingsRoot .routeModes button{height:29px}
+  #settingsRoot .routeOption{min-height:35px}
+}

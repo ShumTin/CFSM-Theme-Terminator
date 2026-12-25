@@ -1,0 +1,238 @@
+body[data-tab=detail] :is(#hero,#list){display:none}
+body[data-tab=detail] main{background:radial-gradient(ellipse 56% 320px at 75% 2%,#142a462f,transparent 92%)}
+#nodePage{padding-top:16px;--edge:#253143;--label:#95a6be;--surface:#0e1621;--subtle:#141f2e}
+.identityTop,.nodeLabels,.nodeSubtitle,#chartControls,.chartsBar,.plotMeta,.plotActions,.resourceHead,.metricLegend{display:flex;align-items:center}
+.detailHeader{margin-bottom:23px}
+#detailBack{display:flex;gap:6px;min-height:28px;margin-bottom:14px;font-size:14px;color:var(--label)}
+#detailBack svg{width:16px;height:16px}
+#detailBack:hover,#detailBack:focus-visible{color:var(--ink)}
+.identityTop{gap:16px;flex-wrap:wrap}
+#detailName{font-size:30px;line-height:1.25;color:var(--ink);font-weight:650;letter-spacing:-.03em;gap:11px;outline:none}
+#detailName .flag{width:32px;height:23px;border-radius:4px}
+#detailName small{font:500 25px/1 Space;letter-spacing:-.8px;color:#beccde}
+.nodeLabels{gap:7px;flex-wrap:wrap}
+.nodeLabels span{display:inline-flex;align-items:center;white-space:nowrap;min-height:23px;color:#b2c2d8;border:1px solid #2b3749;border-radius:15px;padding:2px 9px;font-size:11px;background:#14203388}
+.nodeLabels .tag{gap:6px;color:var(--tone);font-size:12px;border-color:color-mix(in srgb,var(--tone) 24%,transparent);background:color-mix(in srgb,var(--tone) 8%,transparent)}
+.nodeSubtitle{margin-top:8px;color:var(--label);gap:8px;font-size:13px;flex-wrap:wrap}
+.separator{color:#556982;line-height:1}
+.plotActions #toggleProbes,.plotActions #detailRefresh{border:1px solid #2a384c;border-radius:8px;background:#111b29;font-size:12px;color:#becbe0;white-space:nowrap;padding:0 12px;height:34px}
+.plotActions #toggleProbes:hover,.plotActions #detailRefresh:hover{background:#1b283c;border-color:#475b77;color:white}
+.detailPanel{border-radius:16px;border:1px solid var(--edge);background:var(--surface)}
+#nodeFacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(46px,5vw,88px);padding:21px 25px;position:relative;background:linear-gradient(110deg,#111d2c65,#0e162108),var(--surface)}
+#nodeFacts:before{content:"";position:absolute;width:1px;left:50%;top:26px;bottom:26px;background:#243044}
+.machineInfo,.infoRight,.networkInfo,#nodeFacts dl{display:flex;flex-direction:column;min-width:0}
+.machineInfo dl,.networkInfo,.networkInfo dl{flex:1}
+.infoRight{gap:17px}
+#nodeFacts h3,#chartsHeading{display:flex;align-items:center;gap:8px;font-size:14px;letter-spacing:.02em;font-weight:600;line-height:22px}
+#nodeFacts h3 svg{width:16px;height:16px;color:var(--accent)}
+#nodeFacts .networkInfo h3 svg{color:var(--rx)}
+#nodeFacts .billingInfo h3 svg{color:var(--ok)}
+#nodeFacts dl{margin:6px 0 0}
+.fact{display:flex;justify-content:space-between;gap:16px;align-items:center;line-height:1.6;min-height:34px;padding:6px 0;flex:1;font-size:13px}
+.fact+.fact{border-top:1px dashed #273548}
+.fact dt{color:var(--label);white-space:nowrap}
+.fact dd{margin:0;text-align:right;color:#e0e9f7;font:12.5px/1.6 var(--mono),var(--sans);overflow-wrap:anywhere}
+.fact dd span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.fact .separator{margin:0 7px;font-family:var(--sans)}
+.fact .nearExpiry{color:var(--slow)}
+.fact .rx svg,.fact .tx svg{width:13px;height:13px}
+.fact.instant{align-items:flex-start;flex:0 0 auto}
+.instant dd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 22px}
+#nodeFacts[data-layout=rows] .instant dd{grid-template-columns:minmax(0,1fr)}
+.instant button{justify-content:space-between;gap:12px;color:#abbed5;font:12px/1.7 var(--sans);border-radius:5px;white-space:nowrap}
+.instant button:hover{color:white;background:#ffffff0b;box-shadow:0 0 0 3px #ffffff0b}
+.instant em{font:12px var(--mono);color:var(--shade);min-width:48px}
+.instant .absent{color:#8294ae}
+#chartControls{justify-content:center;flex-wrap:wrap;gap:10px;margin:22px 0 18px;scroll-margin:20px}
+#chartControls .segments{gap:3px;padding:3px;border-radius:11px}
+#chartControls button{font-size:13px;min-width:53px;padding:0 14px;height:31px}
+#chartControls #chartType button{font-weight:550}
+#chartControls #chartType [aria-pressed=true]{color:#ffc5a1;--pill:#ff9c6320;--pill-shadow:inset 0 0 0 1px #ff9c6324}
+#historyPanel{padding:18px;background:#0c131e}
+.chartsBar{gap:18px;margin-bottom:15px;flex-wrap:wrap}
+#chartsHeading{font-size:15px;white-space:nowrap;gap:9px}
+#chartsHeading:before{content:"";height:14px;width:3px;border-radius:2px;background:var(--accent)}
+.plotMeta{margin-left:auto;gap:8px}
+.plotMeta span{font-size:11px;color:var(--label);display:inline-flex;gap:6px;align-items:center;white-space:nowrap;border-radius:20px;padding:5px 10px;border:1px solid #263347;background:#101a28}
+.plotMeta b{font:11px/16px var(--mono),var(--sans);color:#cedaeb}
+.plotActions{gap:16px}
+.plotActions button{font-size:12px;white-space:nowrap;color:#cdd9ea;min-height:28px}
+.plotActions [role=switch] i{display:block;width:30px;height:17px;border-radius:14px;background:#344259;position:relative;transition:background .15s}
+.plotActions [role=switch] i:after{content:"";position:absolute;left:3px;top:3px;width:11px;height:11px;background:#d2deef;border-radius:50%;transition:transform .15s}
+.plotActions [aria-checked=true] i{background:var(--accent)}
+.plotActions [aria-checked=true] i:after{background:#28180f;transform:translateX(13px)}
+.plotActions #toggleProbes,.plotActions #detailRefresh{height:29px;gap:5px;padding:0 9px}
+.plotActions #detailRefresh svg{height:13px;width:13px}
+.plotActions #detailRefresh.refreshing{color:var(--ok)}
+.refreshing svg{animation:rotateOnce .55s ease}
+@keyframes rotateOnce{to{transform:rotate(360deg)}}
+.resourceGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.resourceCard{border:1px solid #243247;border-radius:12px;background:linear-gradient(165deg,#121e2e,#101a28);min-width:0;padding:15px 14px 14px}
+.resourceCard:hover,.resourceCard:focus-within{border-color:#3b4d68}
+.resourceHead{justify-content:space-between;gap:6px;white-space:nowrap}
+.resourceHead h4{display:flex;align-items:center;gap:6px;font-size:13px;color:#dae5f5;margin:0;font-weight:550}
+.resourceHead svg{color:var(--series);height:15px;width:15px}
+.resourceHead strong{font:12px var(--mono),var(--sans);letter-spacing:-.25px;color:#e9f1fc}
+.metricLegend{gap:10px;min-height:18px;margin-top:6px;font-size:11px;white-space:nowrap;color:#9cafc8}
+.metricLegend span{display:inline-flex;align-items:center;gap:4px}
+.metricLegend i{display:inline-block;background:var(--series);width:9px;height:2px;border-radius:2px}
+.metricLegend small{font-size:11px;margin-left:auto}
+.plotWrap{padding:18px 10px 24px 40px;container-type:inline-size}
+:is([data-resource=rx],[data-resource=read]) .plotWrap{padding-left:57px}
+.graphPad{height:clamp(86px,6.5vw,120px);position:relative;cursor:crosshair;touch-action:pan-y;background:linear-gradient(#27344977,#27344977) center/100% 1px no-repeat;border-block:1px solid #27344999;outline-offset:3px}
+.graphPad svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.plotX,.plotY,.plotEmpty{position:absolute;color:#8a9ebd;font:10px/1.2 var(--mono),var(--sans);pointer-events:none;white-space:nowrap}
+.plotY{right:calc(100% + 8px);top:-6px;bottom:-6px;display:flex;flex-direction:column;justify-content:space-between;text-align:right}
+.plotX{top:calc(100% + 9px);left:0;right:0;display:flex;justify-content:space-between}
+.plotX span:nth-child(2){position:absolute;left:50%;transform:translateX(-50%)}
+@container (max-width:175px){.plotX span:nth-child(2){display:none}}
+.gridMid{position:absolute;inset:0;left:50%;border-left:1px solid #7087a526;border-right:1px solid #7087a51f;pointer-events:none}
+.plotEmpty{inset:0;display:grid;place-content:center;font:12px var(--sans)}
+.graphCursor{display:block;position:absolute;inset-block:0;pointer-events:none;border-left:1px dashed #c0cde688}
+.graphCursor b{position:absolute;width:7px;height:7px;background:var(--series);border:1px solid #e2f1ff;box-shadow:0 0 4px #0006;border-radius:50%;transform:translate(-55%,-50%)}
+#plotTip{position:fixed;pointer-events:none;z-index:13;border-radius:10px;min-width:152px;max-width:calc(100vw - 16px);background:#101b2af7;color:#cfdbeb;border:1px solid #384b66;box-shadow:0 12px 30px #0007;padding:9px 12px;font-size:12px}
+#plotTip time{display:block;font:11px var(--mono);color:#a7bbd5;margin-bottom:5px}
+#plotTip div{display:flex;align-items:center;gap:6px;margin-top:3px}
+#plotTip i,.pingTask i{height:7px;width:7px;border-radius:50%;background:var(--series);flex:none}
+#plotTip b{font:12px var(--mono),var(--sans);margin-left:auto;padding-left:13px;color:#eff6ff}
+.pingTasks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px}
+.pingTask{display:flex;justify-content:flex-start;white-space:nowrap;min-width:0;gap:8px;padding:10px 12px;border-radius:9px;border:1px solid #29374c;background:#121e2d;font-size:12px;color:#cfdef2}
+.pingTask:hover{border-color:#556b8c}
+.pingTask[aria-pressed=false]{opacity:.5;background:#0f1621}
+.pingTask[aria-pressed=false] i{background:transparent;box-shadow:inset 0 0 0 1px var(--series)}
+.pingTask b{font:12px var(--mono),var(--sans);margin-left:auto;color:var(--series)}
+.pingTask small{font-size:11px;color:#95a7be;border-left:1px solid #ffffff18;padding-left:9px}
+.pingTask .hasLoss{color:var(--down)}
+.lossStrip{display:flex;gap:1px;margin:19px 17px 0 58px}
+.lossStrip i{height:8px;border-radius:1.5px;background:#344258;position:relative}
+.lossStrip i:after{position:absolute;content:"";inset:-4px 0}
+.lossStrip .clean{background:#237e72}
+.lossStrip .warn{background:#c6914d}
+.lossStrip .loss{background:#ed6874}
+.lossStrip i:hover{filter:brightness(1.35);transform:scaleY(1.35)}
+#detailChart{padding:26px 17px 29px 58px}
+#detailChart .graphPad{height:clamp(230px,22vw,345px)}
+#detailChart .plotX,#detailChart .plotY{font-size:11px}
+@media(max-width:1299px){
+  .resourceGrid{gap:10px}
+  .resourceCard{padding:13px 11px}
+  .resourceHead strong{font-size:11px}
+  .metricLegend{gap:7px;font-size:10px}
+  .metricLegend small{font-size:10px}
+  .pingTask{gap:6px;padding-inline:10px}
+}
+@media(max-width:1179px){
+  .resourceGrid,.pingTasks{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .resourceCard{padding:15px}
+  .resourceHead strong{font-size:12px}
+  .metricLegend,.metricLegend small{font-size:11px}
+  .graphPad{height:114px}
+  #nodeFacts{gap:36px;padding:18px 20px}
+  .fact{font-size:12px;gap:10px}
+  .fact dd{font-size:12px}
+  .fact .separator{margin-inline:4px}
+  .instant button{gap:7px}
+  .chartsBar{gap:12px}
+  .plotActions{gap:10px}
+}
+@media(max-width:999px){
+  .identityTop{gap:12px}
+  #detailName{font-size:25px}
+  #detailName small{font-size:22px}
+  .nodeLabels{gap:5px}
+  .nodeLabels span{padding:1px 7px}
+  .plotActions{margin-left:auto}
+  #nodeFacts{padding:16px 18px;gap:32px}
+  .fact dd{font-size:11.5px}
+  .chartsBar:has(#showLoss:not([hidden])) .plotMeta{margin-left:0}
+  #chartControls button{padding:0 10px;min-width:48px}
+}
+@media(max-width:829px){
+  #nodePage{padding-top:8px}
+  .detailHeader{margin-bottom:16px}
+  #detailBack{min-height:40px;margin-bottom:10px}
+  .identityTop{align-items:flex-start;gap:10px}
+  .nodeLabels{width:100%;gap:6px}
+  .nodeSubtitle{font-size:12px}
+  #nodeFacts{grid-template-columns:minmax(0,1fr);gap:14px}
+  #nodeFacts:before{display:none}
+  #nodeFacts dl{margin-top:5px}
+  .fact dd{font-size:12px}
+  .fact{padding-block:6px}
+  .infoRight{gap:14px}
+  #historyPanel{padding:13px}
+  .resourceCard{padding:13px 11px}
+  .resourceHead strong{font-size:11px}
+  .metricLegend,.metricLegend small{font-size:10px}
+  .graphPad{height:97px}
+  .instant dd{gap:4px 22px}
+  .nodeLabels span{min-height:22px}
+}
+@media(max-width:649px){
+  .resourceGrid{grid-template-columns:minmax(0,1fr)}
+  #chartControls{gap:8px;margin:16px 0 12px}
+  #chartControls button{height:32px}
+  #chartControls #chartRanges{width:100%;gap:1px}
+  #chartRanges button{min-width:0;padding:0 2px;flex:1 1 auto;font-size:12px}
+  .detailPanel{border-radius:13px}
+  .resourceCard{padding:14px;min-width:0}
+  .resourceHead strong{font-size:12px}
+  .metricLegend,.metricLegend small{font-size:11px}
+  .graphPad{height:110px}
+  .chartsBar{gap:10px;margin-bottom:12px}
+  .plotMeta,.chartsBar:has(#showLoss:not([hidden])) .plotMeta{order:3;justify-content:space-between;gap:5px;margin:0;width:100%}
+  .plotMeta span{padding:0;border:none;background:none;font-size:11px;gap:4px}
+  .plotMeta b{font-size:11px}
+  .chartsBar:has(#showLoss:not([hidden])) .plotActions{display:contents}
+  .plotActions #toggleProbes{margin-left:auto}
+  .plotActions [role=switch]:not([hidden]):is(#showLoss,#cutPeak),.chartsBar:has(#showLoss:not([hidden])) #joinGaps{order:4;flex:1}
+  .pingTasks{gap:7px}
+  .pingTask{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;justify-items:start;padding:9px}
+  .pingTask span{grid-column:2/4}
+  .pingTask b{grid-column:1/3;margin:0}
+  .pingTask small{grid-column:3;border:none;padding:0}
+  .lossStrip{gap:.6px;margin:17px 8px 0 56px}
+  #detailChart{padding:21px 8px 25px 56px}
+  #detailChart .graphPad{height:210px}
+  #detailChart .plotX,#detailChart .plotY{font-size:10px}
+  #historyPanel{padding:12px 10px}
+  .fact .separator{margin-inline:4px}
+}
+@media(max-width:530px){
+  #detailName{gap:8px;font-size:24px;min-height:33px}
+  #detailName small{font-size:19px}
+  #detailName .flag{width:25px;height:18px}
+  .fact{gap:8px}
+  #nodeFacts{padding:15px}
+  .instant dd{gap:4px 14px}
+  .instant button{gap:6px}
+  .instant em{min-width:42px;font-size:11px}
+  .nodeSubtitle{gap:6px;font-size:11px}
+  .plotActions [role=switch]{gap:6px}
+}
+@media(max-width:399px){
+  #nodeFacts{padding:12px}
+  #detailName{font-size:21px;gap:7px}
+  #detailName small{font-size:17px}
+  .nodeLabels{gap:4px}
+  .nodeLabels span,.nodeLabels .tag{font-size:10px;padding-inline:6px}
+  .fact dt,.fact dd{font-size:11px}
+  .instant dd{gap:4px 9px}
+  .instant button{gap:3px;font-size:11px}
+  .instant em{min-width:38px}
+  .fact .separator{margin-inline:3px}
+  .fact dd span{gap:2px}
+  #historyPanel{padding:12px 8px}
+  #chartControls #chartRanges button{font-size:11px;padding:0 1px}
+  #chartsHeading{font-size:14px;gap:6px}
+  .resourceCard{padding:12px 10px}
+  .resourceHead strong{font-size:11px}
+  .metricLegend,.metricLegend small{font-size:10px}
+  .plotMeta span,.plotMeta b{font-size:10px;gap:3px}
+  .plotActions{gap:8px}
+  .plotActions button,.plotActions #toggleProbes,.plotActions #detailRefresh{font-size:11px}
+  .plotActions #detailRefresh,.plotActions #toggleProbes{padding-inline:7px}
+  .pingTask{font-size:11px}
+  .pingTask small{font-size:10px}
+  .pingTask b{font-size:11px}
+}

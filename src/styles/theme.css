@@ -1,0 +1,76 @@
+html{color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
+body{min-height:100dvh;background-size:cover;background-position:center;background-attachment:fixed}
+body.customBackground #hero{background:transparent}
+body.customBackground #app{background:color-mix(in srgb,var(--bg) 65%,transparent)}
+#app{min-height:100dvh;display:flex;flex-direction:column}
+main{flex:1}
+.logo,.logo span,.record .rowname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logo{justify-content:flex-start;padding-right:12px;color:var(--ink)}
+.logo img,.headright{flex:none}
+a.iconbutton{display:inline-flex;align-items:center;justify-content:center}
+footer.wrap{padding:26px 0 20px;text-align:center;font-size:11px}
+footer a{color:var(--muted);text-decoration:none}
+footer a:hover,.textAction{color:var(--rx)}
+.notice,.emptyState,#bootError{display:flex;align-items:center;justify-content:center;gap:12px;padding:20px 0;color:var(--muted);font-size:13px;flex-wrap:wrap}
+.emptyState{min-height:130px}
+.loader{display:block;width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--rx);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.challenge{margin:auto;width:min(344px,100vw);color:var(--ink);background:var(--bg);border-radius:16px;padding:20px;border:1px solid var(--line)}
+.challenge::backdrop{background:#030913aa;backdrop-filter:blur(8px)}
+.challenge p{font-size:12px;margin:6px 0 14px;color:var(--muted)}
+.challenge [role=alert]{display:flex;justify-content:space-between}
+@media(max-width:650px){.logo{font-size:19px;letter-spacing:-.6px}.logo img{width:30px;height:30px}.headright{gap:4px}.notice{font-size:12px}}
+@media(max-width:400px){.headright{gap:1px}.logo{gap:5px;padding-right:6px;font-size:17px}}
+.states h1{font:400 14px var(--sans);color:var(--muted);gap:8px}
+#hero:has(#overviewMain[hidden]):not(:has(#space)){display:none}
+.summaryNode>span,.cardName>span,.cardMeta>span,.cardMeta>span>span,.gauge small,.pinlabel span,.routeOption label span,.nodeIdentity .rowname span,.clusterItem>span:first-of-type,.instant button span,.pingTask>span,.resourceHead strong,.metricLegend small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cardName,.gauge,.cardMeta>span,.metricLegend,.pingTask,.resourceHead{min-width:0}
+.cardMeta>span:first-child{display:flex;justify-content:flex-start;flex:1}
+.cardMeta>span:last-child{max-width:58%}
+.cardMeta img,.cardName .flag,.summaryNode .flag{flex:none}
+.cardHead,.cardMeta,.gauge,.traffic>span,.probeGrid,.rowStatus{font-variant-numeric:tabular-nums}
+.cardStatus .tag{min-width:57px;justify-content:center;height:22px}
+.gauge{grid-template-columns:minmax(0,1fr) auto}
+.gauge>span{overflow:hidden;text-overflow:ellipsis}
+.gauge strong,.resourceHead strong{white-space:nowrap}
+.gauge:only-child,.resources .gauge:nth-child(3):last-child{grid-column:1/-1}
+.emptyProbes span{padding:6px;text-align:center;overflow-wrap:anywhere;line-height:1.5}
+.strip b{min-width:1px;max-width:9px}
+.pinlabel span{max-width:115px}
+#pins .pin.quiet:not(:hover,:focus-visible,.highlight) :is(.pinlabel,.leader){display:flex;visibility:hidden;pointer-events:none}
+.textureError{position:absolute;bottom:10%;left:30%;color:var(--down);z-index:2}
+.clusterPicker{max-height:80dvh}
+.clusterPicker h3{font-size:15px;margin-bottom:12px}
+.clusterItem{display:flex;width:100%;gap:9px;height:44px;border-top:1px solid var(--line);justify-content:flex-start}
+.clusterItem .tag{margin-left:auto}
+.clusterItem:hover{color:var(--rx)}
+#panel .close,.clusterPicker .close{position:absolute;right:10px;top:10px}
+.saveStatus,.saveError{font-size:11px;color:var(--muted);padding:6px 0}
+.saveError{color:var(--down)}
+#nodeIdentity{margin:0 0 24px}
+#detailName,.nodeLabels,.nodeLabels span{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.instant dd,.instant button{min-width:0}
+.instant dd{gap:3px 15px;max-width:88%}
+.instant button{gap:7px}
+.instant button span{margin-right:auto}
+.instant small{font:11px var(--mono);color:var(--muted)}
+.metricLegend small{flex:1;text-align:right}
+.resourceHead h4{flex:none}
+.plotBox{height:155px;position:relative;margin-top:13px;min-width:0}
+.plotBox.wide{height:clamp(230px,36vh,400px);margin:19px 0 0}
+.plotBox canvas{width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
+.plotGuide{position:absolute;top:8px;bottom:30px;border-left:1px dashed var(--muted);pointer-events:none}
+#plotTip{width:max-content;max-width:min(232px,95vw);overflow-wrap:anywhere}
+.pingTask small{margin-left:auto}
+.pingTask b+small{margin-left:0}
+#chartRanges{max-width:100%;overflow-x:auto;scrollbar-width:thin}
+#chartRanges button{flex-shrink:0}
+@media(max-width:760px){
+  .pinlabel span{max-width:86px}
+  #chartRanges{flex-wrap:wrap;justify-content:center}
+  #chartControls #chartRanges button{min-width:43px;font-size:11px;padding-inline:7px}
+  .instant dd{grid-template-columns:minmax(0,1fr)}
+  #detailName{font-size:22px}
+  .nodeLabels{gap:4px}
+}

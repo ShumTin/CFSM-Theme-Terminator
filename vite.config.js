@@ -1,0 +1,86 @@
+import { readFileSync, existsSync } from 'node:fs'
+import { defineConfig, loadEnv } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import countries from 'world-countries'
+
+const regions = Object.fromEntries(countries.map(({ cca2, latlng }) => [cca2, latlng]))
+const split = input => [...new Set((input || '').split(',').map(s => s.trim()).filter(Boolean))]
+const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+
+function origin(input) {
+  const url = new URL(input)
+  if (url.username || url.password || url.pathname !== '/' || url.search || url.hash ||
+    (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)))) {
+    throw new Error('站点地址须为 HTTPS 源，只有本地测试允许 HTTP')
+  }
+  return url.origin
+}
+
+function policy(env) {
+  const challenge = 'https://challenges.cloudflare.com'
+  const api = split(env.API_BASE).map(origin)
+  const connect = [...new Set([...api, ...split(env.CSP_API).map(origin)])]
+  const sockets = connect.map(url => url.replace(/^http/, 'ws'))
+  const assets = split(env.CSP_STATIC).map(origin)
+  const images = [...api, ...assets]
+  if (env.BACKGROUND_IMAGE?.startsWith('https://')) images.push(new URL(env.BACKGROUND_IMAGE).origin)
+  return [
+    "default-src 'self'", "base-uri 'self'", "object-src 'none'",
+    "script-src 'self' 'unsafe-inline' " + [challenge, ...assets].join(' '),
+    "style-src 'self' 'unsafe-inline' " + assets.join(' '),
+    "font-src 'self' " + assets.join(' '),
+    "img-src 'self' data: " + [challenge, ...new Set(images)].join(' '),
+    "connect-src 'self' " + [challenge, ...connect, ...sockets].join(' '),
+    'frame-src ' + challenge
+  ].join('; ')
+}
+
+function runtime(env) {
+  const addresses = split(env.API_BASE).map(origin).join(',')
+  const background = String(env.BACKGROUND_IMAGE || '').trim()
+  if (background && !/^https:\/\//.test(background) && !/^\.?\/assets\//.test(background)) {
+    throw new Error('背景图须使用 HTTPS 或主题 assets 目录的相对路径')
+  }
+  return {
+    name: 'terminator-runtime',
+    transformIndexHtml(html) {
+      const tags = [
+        { tag: 'meta', attrs: { name: 'apiBase', content: addresses }, injectTo: 'head-prepend' },
+        { tag: 'meta', attrs: { name: 'backgroundImage', content: background }, injectTo: 'head-prepend' }
+      ]
+      if (env.API_BASE || env.CSP_API || env.CSP_STATIC) {
+        tags.unshift({ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: policy(env) }, injectTo: 'head-prepend' })
+      }
+      tags.unshift({ tag: 'meta', attrs: { charset: 'utf-8' }, injectTo: 'head-prepend' })
+      const template = html.replace('<meta charset="utf-8">', '')
+      return { html: template.replace('<title></title>', () => '<title>' + escape(env.TITLE || '') + '</title>'), tags }
+    },
+    generateBundle() {
+      const packages = ['@fontsource-variable/manrope', '@fontsource-variable/space-grotesk', '@fontsource/ibm-plex-mono',
+        'vue', '@vue/runtime-core', 'vue-router', 'chart.js', '@kurkle/color', 'lucide', 'd3-geo', 'd3-array', 'internmap',
+        'topojson-client', 'world-atlas', 'world-countries']
+      const notices = ['licenses/NOTICE.txt', 'licenses/Glyphscape-LICENSE.txt', 'licenses/LuminaPlus-LICENSE.txt']
+        .map(file => readFileSync(file, 'utf8'))
+      for (const pkg of packages) {
+        const path = ['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'LICENSE-MIT'].map(file => 'node_modules/' + pkg + '/' + file).find(existsSync)
+        if (path) notices.push(pkg + '\n' + readFileSync(path, 'utf8'))
+      }
+      this.emitFile({ type: 'asset', fileName: 'assets/NOTICE.txt', source: notices.join('\n\n') })
+    }
+  }
+}
+
+export default defineConfig(({ mode }) => {
+  const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env }
+  return {
+    base: './',
+    publicDir: false,
+    plugins: [vue(), runtime(env)],
+    define: { __REGION_CENTERS__: JSON.stringify(regions) },
+    build: {
+      outDir: 'dist',
+      assetsInlineLimit: 0,
+      rollupOptions: { output: { manualChunks: { charts: ['chart.js'] } } }
+    }
+  }
+})

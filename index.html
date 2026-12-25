@@ -1,0 +1,35 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="icon" href="./src/assets/sun.svg">
+  <link rel="preload" href="./src/assets/earth-preview.webp" as="image" fetchpriority="high">
+  <title></title>
+  <script>
+    ;(() => {
+      let color = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      try {
+        const base = document.querySelector('meta[name="apiBase"]')?.content.split(',')[0] || location.origin
+        const saved = localStorage.getItem('terminator.color:' + new URL(base).origin)
+        if (saved === 'dark' || saved === 'light') color = saved
+      } catch {}
+      document.documentElement.dataset.theme = color
+      document.documentElement.style.colorScheme = color
+    })()
+    window.addEventListener('error', function (event) {
+      const el = event.target
+      if (el.tagName !== 'SCRIPT' && el.rel !== 'stylesheet') return
+      const alert = document.getElementById('bootError')
+      if (alert) alert.hidden = false
+    }, true)
+  </script>
+</head>
+<body data-tab="overview">
+  <p id="bootError" role="alert" hidden>主题资源加载失败，请检查 assets 目录。Theme assets failed to load.</p>
+  <div id="app"></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

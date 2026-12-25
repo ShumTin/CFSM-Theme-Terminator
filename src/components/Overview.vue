@@ -1,0 +1,98 @@
+<script setup>
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useTheme } from '../composables/useTheme.js'
+import { useMonitor } from '../composables/useMonitor.js'
+import { serverLink } from '../router/index.js'
+import { t } from '../utils/language.js'
+import { expireText, percent, speed, volume } from '../utils/format.js'
+import { sumField, sumMoney } from '../utils/usage.js'
+import Flag from './Flag.vue'
+
+const props = defineProps({ cards: { type: Array, required: true }, status: String })
+defineEmits(['offline'])
+const router = useRouter()
+const { options } = useTheme()
+const { stats, sources } = useMonitor()
+const peak = computed(() => {
+  const key = options.hero_peak === 'net' ? 'speed' : options.hero_peak
+  const card = props.cards.filter(row => row.row.online && row[key] != null)
+    .reduce((max, row) => !max || row[key] > max[key] ? row : max, null)
+  if (!card) return null
+  const name = { cpu: t('CPU 最高', 'Top CPU'), mem: t('内存最高', 'Top RAM'), speed: t('带宽最高', 'Top speed') }[key]
+  return { name, card, value: key === 'speed' ? speed(card[key], options.speed_unit) : percent(card[key]) }
+})
+const traffic = computed(() => {
+  const rows = props.cards.filter(card => card.usage).map(card => card.row)
+  const rx = sumField(rows, 'net_rx_monthly')
+  const tx = sumField(rows, 'net_tx_monthly')
+  const allRx = sumField(rows, 'net_rx')
+  const allTx = sumField(rows, 'net_tx')
+  const month = options.show_month && (rx != null || tx != null)
+  const total = options.show_total && (allRx != null || allTx != null)
+  const label = rows.every(row => Number(row.reset_day ?? 1) === 1) ? t('本月流量', 'This month') : t('本期流量', 'Period traffic')
+  const sum = month ? [rx, tx] : [allRx, allTx]
+  return {
+    month, total, label: month ? label : t('累计流量', 'All traffic'),
+    sum: sum.includes(null) ? '' : volume(sum[0] + sum[1]),
+    current: [volume(rx), volume(tx)], lifetime: [volume(allRx), volume(allTx)]
+  }
+})
+const spend = computed(() => options.show_price && options.show_spend ? sumMoney(props.cards, 'monthly', options.primary_currency) : [])
+const value = computed(() => options.show_price && options.show_value ? sumMoney(props.cards, 'value', options.primary_currency) : [])
+const expiry = computed(() => options.show_expiry && props.cards.filter(row => row.expiry != null && row.expiry >= 0 && row.expiry <= 36500)
+  .reduce((first, row) => first && first.expiry <= row.expiry ? first : row, null))
+const statusVisible = computed(() => options.show_count || (options.show_peak && peak.value))
+const visible = computed(() => options.show_summary && sources.some(site => site.rows) &&
+  (statusVisible.value || traffic.value.month || traffic.value.total || spend.value.length || value.value.length || expiry.value))
+</script>
+
+<template>
+  <div id="overviewMain" class="summary" :hidden="!visible">
+    <div id="overviewStats">
+      <div v-if="statusVisible" id="statusStats" class="statBlock">
+        <div v-if="options.show_count" id="onlineStat" class="states">
+          <h1 class="ok"><i class="dot"></i><strong id="online">{{ stats.online }}</strong><span class="slash">/</span><span id="total">{{ stats.total }}</span>{{ t('台在线', 'online') }}</h1>
+          <button v-if="stats.offline || status === 'down'" data-health="down" class="down" :aria-pressed="status === 'down'" @click="$emit('offline')">
+            <i class="dot"></i>{{ t('离线', 'Offline') }} <strong>{{ stats.offline }}</strong>
+          </button>
+        </div>
+        <button v-if="peak && options.show_peak" id="peakNode" class="summaryLink" :data-metric="options.hero_peak" @click="router.push(serverLink(peak.card.row))">
+          <span class="statTitle"><Icon name="Gauge" />{{ peak.name }}</span>
+          <span class="summaryNode"><Flag :row="peak.card.row" /><span>{{ peak.card.city }}</span></span>
+          <strong id="peakValue">{{ peak.value }}</strong><Icon name="ChevronRight" />
+        </button>
+      </div>
+      <div v-if="traffic.month || traffic.total" id="trafficStat" class="statBlock statItem">
+        <div class="statTitle"><Icon name="ArrowDownUp" />{{ traffic.label }}<span v-if="traffic.sum" id="trafficSum">{{ t('合计', 'Total') }} {{ traffic.sum }}</span></div>
+        <div v-if="traffic.month" id="monthAmounts" class="statVolumes">
+          <span v-for="(amount, i) in traffic.current" :key="i"><i :class="i ? 'tx' : 'rx'"><Icon :name="i ? 'ArrowUp' : 'ArrowDown'" /></i>
+            <b>{{ amount.split(' ')[0] }} <small>{{ amount.split(' ')[1] }}</small></b>
+          </span>
+        </div>
+        <div v-if="traffic.total" id="lifetimeAmounts" class="statVolumes">
+          <span v-for="(amount, i) in traffic.lifetime" :key="i"><i :class="i ? 'tx' : 'rx'"><Icon :name="i ? 'ArrowUp' : 'ArrowDown'" /></i>
+            <span>{{ t('累计', 'Total') }}</span><b>{{ amount }}</b>
+          </span>
+        </div>
+      </div>
+      <div v-if="spend.length || value.length" id="billingStats" class="statBlock">
+        <div id="spendStat" class="statItem" :hidden="!spend.length">
+          <div class="statTitle"><Icon name="Wallet" />{{ t('月均支出', 'Monthly cost') }}</div>
+          <div class="statValue">{{ spend[0] }}</div><div v-for="entry in spend.slice(1)" :key="entry" class="statNote">{{ entry }}</div>
+        </div>
+        <div id="valueStat" class="statItem" :hidden="!value.length">
+          <div class="statTitle"><Icon name="Coins" />{{ t('剩余价值', 'Remaining value') }}</div>
+          <div class="statValue">{{ value[0] }}</div><div v-for="entry in value.slice(1)" :key="entry" class="statNote">{{ entry }}</div>
+        </div>
+      </div>
+      <div v-if="expiry" id="expiryStat" class="statBlock statItem">
+        <button id="expiryNode" class="summaryLink" @click="router.push(serverLink(expiry.row))">
+          <span class="statTitle"><Icon name="CalendarClock" />{{ t('最近到期', 'Next expiry') }}</span>
+          <span class="summaryNode"><Flag :row="expiry.row" /><span>{{ expiry.city }}</span></span>
+          <span class="statNote" :class="{ soon: expiry.expiry <= 7 }">{{ expireText(expiry.expiry) }}</span><Icon name="ChevronRight" />
+        </button>
+      </div>
+    </div>
+  </div>
+</template>

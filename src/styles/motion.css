@@ -1,0 +1,58 @@
+/* 底块跟随选项的实际尺寸，窄屏横向滚动时也与文字对齐。 */
+:is(.prefOptions,.routeModes,.segments,.modes){isolation:isolate}
+:is(.prefOptions,.routeModes,.segments,.modes)>button{position:relative}
+:is(.prefOptions,.routeModes,.segments,.modes)>[aria-pressed=true]::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:var(--pill);box-shadow:var(--pill-shadow,none);border-radius:inherit;transform-origin:left center
+}
+
+@keyframes enterPage{from{opacity:0;transform:translateY(8px)}}
+@keyframes openMenu{from{opacity:0;transform:translateY(var(--menuShift,-4px)) scale(.96)}}
+@keyframes openOptions{from{opacity:0;transform:translateY(-4px)}}
+
+@media(prefers-reduced-motion:no-preference){
+  :root{--settle:cubic-bezier(.16,1,.3,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+  /* 旧快照只负责过渡，页面上的按钮可以立刻继续操作。 */
+  ::view-transition{background:var(--bg);pointer-events:none}
+  ::view-transition-group(root),::view-transition-image-pair(root),::view-transition-old(root),::view-transition-new(root){pointer-events:none}
+  #nodeIdentity,#nodeFacts,.resourceGrid,.pingContent{animation:enterPage .26s var(--settle) both}
+  :root[data-motion=theme]::view-transition-old(root),:root[data-motion=theme]::view-transition-new(root){
+    animation-duration:.56s;animation-timing-function:cubic-bezier(.37,0,.63,1)
+  }
+  /* 快照已经在混色，底层只保留拖动、开关等操作反馈。 */
+  :root[data-motion=theme] :is(button,.nodeCard,.summaryLink>svg,.search,#sortBox,.prefToggle input,.plotActions i),
+  :root[data-motion=theme] .prefToggle input::before{transition-property:transform,translate,scale,opacity}
+  #prefs svg{transition:transform .3s var(--settle)}
+  body:has(#panel[open] #settingsRoot) #prefs svg{transform:rotate(180deg)}
+  #panel:has(#settingsRoot){
+    transform-origin:top right;transform:translateY(-4px) scale(.97);opacity:0;pointer-events:none;
+    transition-property:opacity,transform,filter,display;transition-duration:.15s;
+    transition-timing-function:cubic-bezier(.4,0,1,1);transition-behavior:allow-discrete
+  }
+  #panel[open]:has(#settingsRoot){
+    transform:none;opacity:1;pointer-events:auto;
+    transition-duration:.24s;transition-timing-function:var(--settle)
+  }
+  @starting-style{
+    #panel[open]:has(#settingsRoot){opacity:0;transform:translateY(-6px) scale(.95);filter:blur(2px)}
+  }
+  #settingsRoot .prefToggle input,.plotActions [role=switch] i{transition:background .2s,box-shadow .2s}
+  .prefToggle input::before,.plotActions [role=switch] i::after{transition:transform .3s var(--spring),background .2s}
+  #statsOptions summary::after{transition:transform .24s var(--settle),margin .24s var(--settle)}
+  #statsOptions[open]>div{animation:openOptions .2s var(--settle)}
+  @supports (interpolate-size:allow-keywords){
+    #statsOptions{interpolate-size:allow-keywords}
+    #statsOptions::details-content{height:0;overflow:clip;transition:height .24s var(--settle),content-visibility .24s allow-discrete}
+    #statsOptions[open]::details-content{height:auto}
+  }
+  .choiceMenu:not([hidden]),#panel[open]:modal{animation:openMenu .15s var(--settle)}
+  .choiceMenu{transform-origin:top right}
+  .choiceMenu[data-side=above]{transform-origin:bottom right;--menuShift:4px}
+  :is(#back,#detailBack,.summaryLink,.record .jump)>svg{transition:transform .2s var(--settle),color .15s}
+  :is(#back,#detailBack):hover>svg{transform:translateX(-3px)}
+  .summaryLink:hover>svg,.record:hover .jump>svg{transform:translateX(3px)}
+}
+@media(prefers-reduced-motion:reduce){
+  *::before,*::after{animation:none!important;transition:none!important}
+  ::view-transition-old(root),::view-transition-new(root){animation:none}
+}

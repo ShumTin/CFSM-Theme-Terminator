@@ -1,0 +1,56 @@
+name: 构建 Terminator
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: terminator-dist
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出触发构建的源码
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: 准备 Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+      - name: 安装依赖并检查
+        run: |
+          npm ci
+          npm run check
+          npm test
+      - name: 注入站点配置并构建
+        env:
+          API_BASE: ${{ secrets.API_BASE }}
+          TITLE: ${{ secrets.TITLE }}
+          BACKGROUND_IMAGE: ${{ secrets.BACKGROUND_IMAGE }}
+          CSP_API: ${{ secrets.CSP_API }}
+          CSP_STATIC: ${{ secrets.CSP_STATIC }}
+        run: npm run build
+      - name: 向 dist 追加一条构建记录
+        shell: bash
+        run: bash .github/scripts/append-dist.sh
+      - name: 更新已启用的 Pages 站点
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 内置令牌推送分支不会自动触发 Pages，仅在已选 dist 根目录时请求一次构建。
+          pages="repos/$GITHUB_REPOSITORY/pages"
+          source=$(gh api "$pages" --jq '[.build_type,.source.branch,.source.path] | join(" ")' 2>/dev/null || true)
+          if [[ "$source" == "legacy dist /" ]]; then
+            gh api --silent --method POST "$pages/builds"
+          else
+            echo "::notice::已更新 dist。要使用 Pages，请在 Settings → Pages 选择 dist 的根目录。"
+          fi
