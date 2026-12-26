@@ -12,21 +12,25 @@ function localOptions(key) {
   catch { return {} }
 }
 
+function syncBackground() {
+  const body = document.body
+  const present = getComputedStyle(body).backgroundImage !== 'none' ||
+    getComputedStyle(body, '::after').backgroundImage !== 'none'
+  body.classList.toggle('customBackground', present)
+  return present
+}
+
 function background() {
   // Worker 注入的外观优先，静态托管才使用构建时配置的背景。
-  const injected = getComputedStyle(document.body).backgroundImage
-  if (injected !== 'none' || getComputedStyle(document.body, '::after').backgroundImage !== 'none') {
-    document.body.classList.add('customBackground')
-    return
-  }
+  if (syncBackground()) return
   const address = document.querySelector('meta[name="backgroundImage"]')?.content
   if (!address) return
   const url = new URL(address, location.href)
   if (url.protocol !== 'https:' && url.origin !== location.origin) throw new Error('背景图地址无效')
   const image = new Image()
   image.onload = () => {
-    document.body.classList.add('customBackground')
     document.body.style.backgroundImage = 'url(' + JSON.stringify(url.href) + ')'
+    syncBackground()
   }
   image.onerror = () => { document.getElementById('bootError').hidden = false }
   image.src = url.href
@@ -34,6 +38,8 @@ function background() {
 
 export function createTheme(monitor) {
   const system = matchMedia('(prefers-color-scheme: dark)')
+  // 与 CF 探针注入手机壁纸的断点一致，横竖屏切换时也要同步。
+  const mobile = matchMedia('(max-width: 767px)')
   const prefersDark = ref(system.matches)
   const injected = document.title
   const options = reactive({ ...defaults })
@@ -51,6 +57,7 @@ export function createTheme(monitor) {
   const pending = new Map()
   function adapt(event) { prefersDark.value = event.matches }
   system.addEventListener('change', adapt)
+  mobile.addEventListener('change', syncBackground)
   background()
   watchEffect(() => {
     language.value = languageFor(site.value.config?.default_language, navigator.language)
@@ -132,6 +139,7 @@ export function createTheme(monitor) {
   function destroy() {
     flush()
     system.removeEventListener('change', adapt)
+    mobile.removeEventListener('change', syncBackground)
     window.removeEventListener('pagehide', flush)
   }
   window.addEventListener('pagehide', flush)

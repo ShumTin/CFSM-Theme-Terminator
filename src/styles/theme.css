@@ -1,8 +1,45 @@
 html{color-scheme:dark}
 :root[data-theme=light]{color-scheme:light}
 body{min-height:100dvh;background-size:cover;background-position:center;background-attachment:fixed}
+
+/* 有壁纸时按主题衬托概览文字，卡片只模糊背后的内容。 */
+body.customBackground{
+  --wall-bg:7 13 22;--wall-text:#dbe6f4;--wall-ink:#c5d2e2;--wall-alert:#ffca94;
+  --wall-cover-color:rgb(var(--wall-bg) / var(--terminator-overview-opacity,60%));
+  --wall-sky-color:rgb(var(--wall-bg) / var(--terminator-sky-opacity,20%));
+  --wall-card:rgb(14 22 34 / var(--terminator-card-opacity,66%))
+}
+[data-theme=light] body.customBackground{
+  --wall-bg:255 255 255;--wall-text:#182e44;--wall-ink:#20354c;--wall-alert:#603009;
+  --wall-cover-color:rgb(var(--wall-bg) / var(--terminator-overview-opacity,64%));
+  --wall-sky-color:rgb(var(--wall-bg) / var(--terminator-sky-opacity,14%));
+  --wall-card:rgb(255 255 255 / var(--terminator-card-opacity,74%))
+}
 body.customBackground #hero{background:transparent}
 body.customBackground #app{background:color-mix(in srgb,var(--bg) 65%,transparent)}
+body.customBackground #app:has(#hero){background:var(--wall-sky-color)}
+/* 窄屏或隐藏地球时概览占满一行，横向布局才从左侧向地球渐隐。 */
+body.customBackground #app:has(#overviewMain:not([hidden])){
+  background:linear-gradient(var(--wall-cover-color) 340px,var(--wall-sky-color) 510px)
+}
+@media(min-width:761px){
+  body.customBackground:not(.noGlobe) #app:has(#overviewMain:not([hidden])){
+    background:linear-gradient(90deg,var(--wall-cover-color) max(335px,33%,50% - 300px),var(--wall-sky-color) max(520px,58%))
+  }
+}
+body.customBackground #app:has(#hero) .headright .iconbutton:not(:hover){color:var(--ink)}
+body.customBackground #overviewStats :is(
+  .states h1,.slash,#total,.statTitle,.statVolumes small,#trafficSum,
+  #lifetimeAmounts,#billingStats .statNote,.summaryLink:not(:hover) .summaryNode
+){color:var(--wall-text)}
+body.customBackground #overviewStats .statTitle svg{color:inherit}
+body.customBackground #overviewStats .statBlock:not([hidden])~.statBlock{border-color:color-mix(in srgb,var(--ink) 16%,transparent)}
+body.customBackground #overviewStats :is(.soon,#peakValue.hot){color:var(--wall-alert)}
+body.customBackground #cards .nodeCard{background:var(--wall-card);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body.customBackground #cards :is(.cardMeta,.gauge small,.traffic .sum,.resetDays),
+body.customBackground #nodeToolbar #resultCount{color:var(--wall-ink)}
+body.customBackground #nodeToolbar .badges button:not(:hover,[aria-pressed=true]){background:rgb(var(--wall-bg) / 75%)}
+
 #app{min-height:100dvh;display:flex;flex-direction:column}
 main{flex:1}
 .logo,.logo span,.record .rowname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
