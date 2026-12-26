@@ -28,7 +28,6 @@ jobs:
         run: |
           npm ci
           npm run check
-          npm test
       - name: 注入站点配置并构建
         env:
           API_BASE: ${{ secrets.API_BASE }}

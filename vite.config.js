@@ -7,6 +7,20 @@ const regions = Object.fromEntries(countries.map(({ cca2, latlng }) => [cca2, la
 const split = input => [...new Set((input || '').split(',').map(s => s.trim()).filter(Boolean))]
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 
+const credits = `Terminator · 晨昏线
+地球日景、夜景和云层贴图来自 Solar System Scope，轻量首帧、投影、着色和混合由主题处理。
+https://www.solarsystemscope.com/textures/ · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+世界海岸线数据来自 Natural Earth https://www.naturalearthdata.com/
+地区中心点取自 mledoze/countries 的 cca2 和 latlng 字段，仅用于示意节点所在地区。
+https://github.com/mledoze/countries · ODbL 1.0 https://opendatacommons.org/licenses/odbl/1-0/
+
+卡片、面板与部分交互参考 Glyphscape，历史图表排版参考 LuminaPlus。两者均使用上述 MIT 许可。
+Copyright (c) 2026 stqfdyr (monitor-theme-default, which this theme is built on)
+Copyright (c) 2026 Ethan2258 & Glyphscape contributors (monitor-theme-Glyphscape)
+Copyright (c) 2026 cfsm-theme-glyphscape contributors (CF-Server-Monitor port)
+Copyright (c) 2026 Shanyang242
+Copyright (c) 2026 volcano-1025`
+
 function origin(input) {
   const url = new URL(input)
   if (url.username || url.password || url.pathname !== '/' || url.search || url.hash ||
@@ -59,8 +73,7 @@ function runtime(env) {
       const packages = ['@fontsource-variable/manrope', '@fontsource-variable/space-grotesk', '@fontsource/ibm-plex-mono',
         'vue', '@vue/runtime-core', 'vue-router', 'chart.js', '@kurkle/color', 'lucide', 'd3-geo', 'd3-array', 'internmap',
         'topojson-client', 'world-atlas', 'world-countries']
-      const notices = ['licenses/NOTICE.txt', 'licenses/Glyphscape-LICENSE.txt', 'licenses/LuminaPlus-LICENSE.txt']
-        .map(file => readFileSync(file, 'utf8'))
+      const notices = [readFileSync('LICENSE', 'utf8'), credits]
       for (const pkg of packages) {
         const path = ['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'LICENSE-MIT'].map(file => 'node_modules/' + pkg + '/' + file).find(existsSync)
         if (path) notices.push(pkg + '\n' + readFileSync(path, 'utf8'))

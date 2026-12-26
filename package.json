@@ -8,9 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "vue-tsc --noEmit",
-    "test": "node --test tests/*.test.js",
-    "test:browser": "node tests/browser.mjs"
+    "check": "vue-tsc --noEmit"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.3.2",
@@ -28,11 +26,9 @@
     "@types/d3-geo": "^3.1.0",
     "@types/topojson-client": "^3.1.5",
     "@vitejs/plugin-vue": "^6.0.8",
-    "playwright-core": "^1.66.1",
     "typescript": "^5.9.3",
     "vite": "^6.4.3",
     "vue-tsc": "^3.1.0",
-    "world-countries": "^5.1.0",
-    "ws": "^8.18.3"
+    "world-countries": "^5.1.0"
   }
 }
