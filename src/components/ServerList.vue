@@ -11,7 +11,7 @@ import Flag from './Flag.vue'
 defineProps({ cards: Array, order: Object })
 defineEmits(['sort'])
 const router = useRouter()
-const { options } = useTheme()
+const { options, showHomePing } = useTheme()
 const names = computed(sortNames)
 const keys = ['city', 'health', 'cpu', 'mem', 'disk', 'speed', 'ping', 'traffic', 'expiry']
 const columns = { cpu: 'rowCPU', mem: 'rowMemory', disk: 'rowDisk' }
@@ -25,7 +25,7 @@ function readings(lines) {
 </script>
 
 <template>
-  <div id="tablePanel" class="gridbox" :class="{ withoutPing: !options.show_ping }">
+  <div id="tablePanel" class="gridbox" :class="{ withoutPing: !showHomePing }">
     <table :aria-label="t('节点列表', 'Server list')">
       <thead><tr>
         <th v-for="key in keys" :key="key" :data-key="key" :aria-sort="order.key === key ? (order.direction > 0 ? 'ascending' : 'descending') : null">
@@ -49,7 +49,7 @@ function readings(lines) {
               <span><i class="tx"><Icon name="ArrowUp" /></i>{{ speed(card.tx, options.speed_unit) }}</span></div>
           </td>
           <td class="rowLatency" :data-label="names.ping">
-            <button v-if="card.lines.length && options.show_ping" class="pingCell" :data-tip="readings(card.lines)" @click.stop="router.push(serverLink(card.row, card.lines[0].id))">
+            <button v-if="card.lines.length && showHomePing" class="pingCell" :data-tip="readings(card.lines)" @click.stop="router.push(serverLink(card.row, card.lines[0].id))">
               <span class="readings">
                 <template v-for="(line, index) in card.lines.slice(0, 4)" :key="line.id">
                   <i v-if="index">·</i><span :class="delayTone(line.ping)">{{ line.ping === false ? lossLabel(line.loss) : delayLabel(line.ping).replace(' ms', '') }}</span>

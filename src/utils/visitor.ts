@@ -77,7 +77,7 @@ async function fetchNetwork() {
   return visitor ?? siteTrace().catch(() => null)
 }
 
-// 同一页面复用首次展开时的查询，失败也不重试，结果只留在内存中。
+// 同一页面复用访客栏首次显示时的查询，失败也不重试，结果只留在内存中。
 let network: Promise<VisitorNetwork | null> | undefined
 export function visitorNetwork() {
   return network ??= fetchNetwork()

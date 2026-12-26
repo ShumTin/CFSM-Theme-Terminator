@@ -3,7 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { useMonitor } from '../composables/useMonitor.js'
 import { useTheme } from '../composables/useTheme.js'
 import { t } from '../utils/language.js'
-import { chosenLanes, laneNames, lanes } from '../utils/metrics.js'
+import { chosenLanes, laneNames, lanes, noProbes } from '../utils/metrics.js'
 import { probeLayout } from '../utils/preferences.js'
 import { bindDrag, moveRoute, rowPosition, settleRows, sortableRows } from '../utils/drag'
 
@@ -23,7 +23,7 @@ const layout = computed(() => probeLayout(options.ping_layout, ordered.value.len
 
 function apply(value) { setOption('ping_probes', value) }
 function pick(selection) {
-  if (!selection.length) return ''
+  if (!selection.length) return noProbes
   const result = selection.map(line => line.id)
   let anchor
   for (const key of options.ping_probes.split(',')) {

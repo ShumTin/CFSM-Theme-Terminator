@@ -1,5 +1,5 @@
 import { isRecord } from './config.js'
-import { lanes } from './metrics.js'
+import { lanes, noProbes } from './metrics.js'
 
 export const defaults = Object.freeze({
   show_summary: true, show_globe: true, show_groups: true, show_toolbar: true,
@@ -33,7 +33,8 @@ export function readOptions(input) {
     if (available[key]?.includes(value)) options[key] = value
   }
   const probes = input.ping_probes
-  if (typeof probes === 'string' && probes.length < 160) {
+  if (probes === noProbes) options.ping_probes = noProbes
+  else if (typeof probes === 'string' && probes.length < 160) {
     const valid = probes.split(',').filter(id => lanes.includes(id) || id === '*')
     options.ping_probes = [...new Set(valid)].join(',')
   }

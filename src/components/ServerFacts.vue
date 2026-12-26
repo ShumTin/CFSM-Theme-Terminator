@@ -7,6 +7,7 @@ import { probeLayout } from '../utils/preferences.js'
 import { billing, cycleLabel, money, traffic } from '../utils/usage.js'
 import { capacity, dayCount, delayLabel, delayTone, expireDays, expireText, loadText, localTime, lossLabel, megabytes, osIcon, percent, speed, uptime, volume } from '../utils/format.js'
 import Flag from './Flag.vue'
+import AssetIcon from './AssetIcon.vue'
 
 const props = defineProps({ row: { type: Object, required: true } })
 defineEmits(['probe'])
@@ -58,7 +59,7 @@ const machine = computed(() => {
         <span class="tag"><i class="dot"></i>{{ uptime(row) }}</span><span v-for="tag in tags" :key="tag">{{ tag }}</span>
       </div>
     </div>
-    <div class="nodeSubtitle"><img :src="osIcon(row)" alt="" width="15" height="15">{{ join(row.os, row.arch) }}</div>
+    <div class="nodeSubtitle"><AssetIcon :src="osIcon(row)" fallback="Monitor" width="15" height="15" />{{ join(row.os, row.arch) }}</div>
   </div>
   <div id="nodeFacts" class="detailPanel" :data-layout="probeLayout(options.ping_layout, probes.length)">
     <section class="machineInfo">

@@ -22,6 +22,15 @@ export function osIcon(row) {
   return row.origin + '/os-icons/os-' + name
 }
 
+export function cardSystem(row) {
+  const os = String(row.os || '').trim()
+  const debian = /^Debian(?:\s+GNU\/Linux)?\s*(\d+)\b/i.exec(os)
+  const arch = String(row.arch || '').trim()
+    .replace(/^(?:x86_64|amd64)$/i, 'amd64')
+    .replace(/^(?:aarch64|arm64)$/i, 'arm64')
+  return [debian ? 'Debian ' + debian[1] : os, arch].filter(Boolean).join(' · ')
+}
+
 export function country(input) {
   const code = String(input || '').trim().toUpperCase()
   if (code === 'UK') return 'GB'

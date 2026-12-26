@@ -66,7 +66,9 @@ function runtime(env) {
         tags.unshift({ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: policy(env) }, injectTo: 'head-prepend' })
       }
       tags.unshift({ tag: 'meta', attrs: { charset: 'utf-8' }, injectTo: 'head-prepend' })
+      // 在 Worker 注入自定义脚本和样式前，只标记主题构建出的入口。
       const template = html.replace('<meta charset="utf-8">', '')
+        .replace(/<script type="module"|<link rel="stylesheet"/g, '$& data-terminator-core')
       return { html: template.replace('<title></title>', () => '<title>' + escape(env.TITLE || '') + '</title>'), tags }
     },
     generateBundle() {

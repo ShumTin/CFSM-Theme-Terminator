@@ -2,6 +2,7 @@ import { computed, inject, reactive, ref, watch, watchEffect } from 'vue'
 import { isRecord, readLocal, writeLocal } from '../utils/config.js'
 import { defaults, readOptions, themeOptions } from '../utils/preferences.js'
 import { language, languageFor } from '../utils/language.js'
+import { noProbes } from '../utils/metrics.js'
 import { transitionTheme } from '../utils/motion'
 
 export const themeKey = Symbol('theme')
@@ -12,37 +13,55 @@ function localOptions(key) {
   catch { return {} }
 }
 
-function syncBackground() {
-  const body = document.body
-  const present = getComputedStyle(body).backgroundImage !== 'none' ||
-    getComputedStyle(body, '::after').backgroundImage !== 'none'
-  body.classList.toggle('customBackground', present)
-  return present
-}
-
-function background() {
-  // Worker 注入的外观优先，静态托管才使用构建时配置的背景。
-  if (syncBackground()) return
+function configuredBackground() {
   const address = document.querySelector('meta[name="backgroundImage"]')?.content
   if (!address) return
-  const url = new URL(address, location.href)
-  if (url.protocol !== 'https:' && url.origin !== location.origin) throw new Error('背景图地址无效')
-  const image = new Image()
-  image.onload = () => {
-    document.body.style.backgroundImage = 'url(' + JSON.stringify(url.href) + ')'
-    syncBackground()
+  try {
+    const url = new URL(address, location.href)
+    if (url.protocol === 'https:' || url.origin === location.origin) return url.href
+  } catch {}
+  console.warn('背景图地址无效，已使用默认背景')
+}
+
+function observeBackground() {
+  const body = document.body
+  const mobile = matchMedia('(max-width: 767px)')
+  let pending
+
+  async function sync() {
+    // Worker 在桌面端设置 body 背景，手机端则使用固定的伪元素。
+    const style = [getComputedStyle(body).backgroundImage, getComputedStyle(body, '::after').backgroundImage]
+      .find(value => value && value !== 'none')
+    body.classList.toggle('customBackground', !!style)
+    const src = style ? /^url\("([^"]+)"\)$/.exec(style)?.[1] : configuredBackground()
+    const image = src ? new Image() : null
+    pending = image
+    if (!image) return
+    image.src = src
+    const loaded = await image.decode().then(() => true, () => false)
+    // 切换横竖屏后，旧壁纸的加载结果不能覆盖当前外观。
+    if (pending !== image) return
+    pending = null
+    if (loaded && !style) body.style.backgroundImage = 'url(' + JSON.stringify(src) + ')'
+    body.classList.toggle('customBackground', loaded)
   }
-  image.onerror = () => { document.getElementById('bootError').hidden = false }
-  image.src = url.href
+
+  // 让浏览器绘制背景和检查图片共用同一次加载，避免失效壁纸被重复请求。
+  body.classList.remove('pendingBackground')
+  sync()
+  mobile.addEventListener('change', sync)
+  return () => {
+    mobile.removeEventListener('change', sync)
+    pending = null
+  }
 }
 
 export function createTheme(monitor) {
   const system = matchMedia('(prefers-color-scheme: dark)')
-  // 与 CF 探针注入手机壁纸的断点一致，横竖屏切换时也要同步。
-  const mobile = matchMedia('(max-width: 767px)')
   const prefersDark = ref(system.matches)
   const injected = document.title
   const options = reactive({ ...defaults })
+  const showHomePing = computed(() => options.show_ping && options.ping_probes !== noProbes)
   const saved = ref('')
   const site = computed(() => monitor.source.value)
   const title = computed(() => site.value.config?.site_title || injected || 'Terminator')
@@ -57,8 +76,7 @@ export function createTheme(monitor) {
   const pending = new Map()
   function adapt(event) { prefersDark.value = event.matches }
   system.addEventListener('change', adapt)
-  mobile.addEventListener('change', syncBackground)
-  background()
+  const stopBackground = observeBackground()
   watchEffect(() => {
     language.value = languageFor(site.value.config?.default_language, navigator.language)
     document.documentElement.lang = language.value
@@ -139,9 +157,9 @@ export function createTheme(monitor) {
   function destroy() {
     flush()
     system.removeEventListener('change', adapt)
-    mobile.removeEventListener('change', syncBackground)
+    stopBackground()
     window.removeEventListener('pagehide', flush)
   }
   window.addEventListener('pagehide', flush)
-  return { title, saved, color, options, setOption, reset, flush, destroy }
+  return { title, saved, color, options, showHomePing, setOption, reset, flush, destroy }
 }

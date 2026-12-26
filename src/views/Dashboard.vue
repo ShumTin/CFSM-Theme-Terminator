@@ -33,7 +33,7 @@ function sort(key) {
   if (order.key === key) order.direction *= -1
   else Object.assign(order, { key, direction: ['city', 'ping', 'expiry'].includes(key) ? 1 : -1 })
 }
-watch(() => [options.show_globe, options.show_summary, options.show_price, options.show_peak,
+watch(() => [options.show_globe, options.show_summary, options.show_visitor, options.show_price, options.show_peak,
   options.show_count, options.show_expiry, options.show_total, options.show_month, options.show_value, options.show_spend],
 () => {
   const animate = prepareOverview()

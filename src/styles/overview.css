@@ -104,10 +104,12 @@ body[data-tab=overview] #hero:not([hidden])+#list .bar{margin-top:15px}
 }
 @container (min-width:588px){
   #overviewStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 5%;align-items:center}
+  #visitorCard{grid-column:1/-1}
   #overviewStats .statBlock{border:0;padding:0}
 }
 @container (min-width:1180px){
-  #overviewStats{display:flex;gap:0}
-  #overviewStats .statBlock{flex:1}
-  #overviewStats .statBlock:not([hidden])~.statBlock{border-left:1px solid #ffffff17;padding-left:2%;margin-left:2%}
+  #overviewStats{display:flex;flex-wrap:wrap;gap:var(--spacing) 0}
+  #overviewStats .statBlock{flex:1 1 200px}
+  #overviewStats #visitorCard{flex-basis:100%}
+  #overviewStats .statBlock:not([hidden],:where(#visitorCard))~.statBlock{border-left:1px solid #ffffff17;padding-left:2%;margin-left:2%}
 }

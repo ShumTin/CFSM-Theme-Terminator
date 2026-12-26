@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { billing, traffic } from '../utils/usage.js'
 import { chosenLanes, laneNames, lanes, number, probe } from '../utils/metrics.js'
-import { country, expireDays, ratio, regionName } from '../utils/format.js'
+import { cardSystem, country, expireDays, ratio, regionName } from '../utils/format.js'
 import { t, language } from '../utils/language.js'
 import { useMonitor } from './useMonitor.js'
 import { useTheme } from './useTheme.js'
@@ -30,14 +30,15 @@ export function makeCard(row, selection) {
   const delay = replies.length ? replies.reduce((sum, line) => sum + line.ping, 0) / replies.length : timeout ? null : false
   const code = country(row.region)
   const group = row.server_group
+  const system = cardSystem(row)
   const rx = number(row.net_in_speed)
   const tx = number(row.net_out_speed)
   return {
-    row, lines, code, group, delay, rx, tx,
+    row, lines, code, group, system, delay, rx, tx,
     key: row.key, city: row.name, health: row.online ? 'ok' : 'down', speed: rx != null && tx != null ? rx + tx : null,
     cpu: number(row.cpu), mem: ratio(row.ram_used, row.ram_total), disk: ratio(row.disk_used, row.disk_total),
     usage: traffic(row), expiry: expireDays(row), bill: billing(row),
-    search: [row.name, row.id, group, code, regionName(code), row.os, row.arch, row.tags, row.cpu_info].join(' ').toLowerCase()
+    search: [row.name, row.id, group, code, regionName(code), system, row.os, row.arch, row.tags, row.cpu_info].join(' ').toLowerCase()
   }
 }
 

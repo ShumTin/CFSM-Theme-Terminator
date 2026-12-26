@@ -8,6 +8,7 @@
   <link rel="icon" href="./src/assets/sun.svg">
   <link rel="preload" href="./src/assets/earth-preview.webp" as="image" fetchpriority="high">
   <title></title>
+  <style>body.pendingBackground,body.pendingBackground::after{background-image:none!important}</style>
   <script>
     ;(() => {
       let color = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
@@ -19,15 +20,15 @@
       document.documentElement.dataset.theme = color
       document.documentElement.style.colorScheme = color
     })()
-    window.addEventListener('error', function (event) {
-      const el = event.target
-      if (el.tagName !== 'SCRIPT' && el.rel !== 'stylesheet') return
-      const alert = document.getElementById('bootError')
-      if (alert) alert.hidden = false
+    document.addEventListener('error', function (event) {
+      if (!event.target?.hasAttribute?.('data-terminator-core')) return
+      const show = () => { document.getElementById('bootError').hidden = false }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show, { once: true })
+      else show()
     }, true)
   </script>
 </head>
-<body data-tab="overview">
+<body data-tab="overview" class="pendingBackground">
   <p id="bootError" role="alert" hidden>主题资源加载失败，请检查 assets 目录。Theme assets failed to load.</p>
   <div id="app"></div>
   <script type="module" src="./src/main.js"></script>

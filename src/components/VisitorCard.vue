@@ -1,70 +1,114 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 import { regionName } from '../utils/format.js'
 import { browserName, systemName, visitorNetwork } from '../utils/visitor'
 
-const card = ref()
+const trigger = ref()
+const details = ref()
+const expanded = ref(false)
 const network = ref()
 const browser = browserName(navigator.userAgent)
 const system = systemName(navigator.userAgent, navigator.maxTouchPoints)
-const mobile = ['Android', 'iOS', 'iPadOS'].includes(system)
+const device = ['Android', 'iOS', 'iPadOS'].includes(system) ? 'Smartphone' : 'Monitor'
+const narrow = matchMedia('(max-width: 760px)')
 const region = computed(() => network.value?.region ? regionName(network.value.region, 'en') : '')
-const greeting = computed(() => {
-  const place = network.value?.city || region.value
-  return place ? 'Welcome from ' + place + '!' : 'Welcome!'
-})
+const place = computed(() => network.value?.city || region.value)
+const locationName = computed(() => [...new Set([network.value?.city, region.value].filter(Boolean))].join(', '))
 const visitDate = new Intl.DateTimeFormat('en-US', {
   timeZone: 'Asia/Shanghai', dateStyle: 'long'
 }).format(performance.timeOrigin)
-// 正文两侧有足够留白时才自动展开。
-const wide = matchMedia('(min-width: 1880px)')
-const expanded = ref(wide.matches)
 
-function resize() {
-  expanded.value = wide.matches
-}
-function dismiss(event) {
-  if (!wide.matches && !card.value.contains(event.target)) expanded.value = false
-}
-watch(expanded, async open => {
-  if (open) network.value = await visitorNetwork()
-}, { immediate: true })
-onMounted(() => {
-  wide.addEventListener('change', resize)
-  document.addEventListener('pointerdown', dismiss)
-  document.addEventListener('focusin', dismiss)
+// 首页会被缓存，只有欢迎栏实际进入视口时才需要访客信息。
+const observer = new IntersectionObserver(async entries => {
+  if (!entries.at(-1)?.isIntersecting) return
+  observer.disconnect()
+  network.value = await visitorNetwork()
 })
-onBeforeUnmount(() => {
-  wide.removeEventListener('change', resize)
-  document.removeEventListener('pointerdown', dismiss)
+
+function close() {
+  details.value?.close()
+  expanded.value = false
+  document.removeEventListener('pointerdown', dismiss, true)
   document.removeEventListener('focusin', dismiss)
+  window.removeEventListener('resize', close)
+  narrow.removeEventListener('change', close)
+}
+
+function dismiss(event) {
+  if (!trigger.value.contains(event.target) && !details.value.contains(event.target)) close()
+}
+
+function showPopover() {
+  const panel = details.value
+  const rect = trigger.value.getBoundingClientRect()
+  // 先定位再打开，避免浏览器聚焦关闭按钮时滚动到页面末尾。
+  const top = Math.min(rect.bottom + 8, innerHeight / 2)
+  panel.style.setProperty('--visitor-left', rect.left + 'px')
+  panel.style.setProperty('--visitor-width', rect.width + 'px')
+  panel.style.setProperty('--visitor-top', top + window.scrollY + 'px')
+  panel.style.setProperty('--visitor-height', innerHeight - top - 8 + 'px')
+  panel.show()
+  document.addEventListener('pointerdown', dismiss, true)
+  document.addEventListener('focusin', dismiss)
+  window.addEventListener('resize', close)
+}
+
+function toggle() {
+  if (details.value.open) return close()
+  if (narrow.matches) {
+    details.value.showModal()
+    narrow.addEventListener('change', close)
+  } else showPopover()
+  expanded.value = true
+}
+
+onMounted(() => observer.observe(trigger.value))
+onDeactivated(close)
+onBeforeUnmount(() => {
+  observer.disconnect()
+  close()
 })
 </script>
 
 <template>
-  <aside id="visitorCard" ref="card" lang="en" :class="{ expanded }" aria-label="Visitor info" @keydown.esc="expanded = false">
-    <button :aria-label="expanded ? 'Close visitor card' : 'Visitor info'" :aria-expanded="expanded" @click="expanded = !expanded">
-      <Icon :name="expanded ? 'X' : 'UserRound'" />
+  <aside id="visitorCard" class="statBlock" lang="en" aria-label="Visitor info">
+    <button ref="trigger" class="visitorSummary" aria-haspopup="dialog" aria-controls="visitorInfo"
+            :aria-expanded="expanded" @click="toggle" @keydown.esc="close">
+      <i class="visitorAvatar"><Icon name="UserRound" /></i>
+      <span class="visitorText">
+        <strong>Welcome<template v-if="place">, friend from <b>{{ place }}</b></template>!</strong>
+        <span class="visitorMeta">
+          <span><Icon :name="device" />{{ system }}</span>
+          <span><Icon name="Globe" />{{ browser }}</span>
+          <span v-if="network?.organization"><Icon name="Shield" /><span>{{ network.organization }}</span></span>
+        </span>
+      </span>
+      <Icon name="ChevronRight" />
     </button>
-    <div v-if="expanded" id="visitorInfo">
-      <div class="visitorHead">
-        <i><Icon name="UserRound" /></i>
-        <div>
-          <strong>Visitor</strong>
-          <small v-if="region">{{ region }}</small>
+    <Teleport to="body">
+      <dialog id="visitorInfo" ref="details" lang="en" aria-labelledby="visitorTitle"
+              @cancel.prevent="close" @click.self="close" @keydown.stop @keydown.esc.prevent="close">
+        <div class="visitorBody">
+          <div class="visitorHead">
+            <i class="visitorAvatar"><Icon name="UserRound" /></i>
+            <div>
+              <h3 id="visitorTitle">Visitor details</h3>
+              <small v-if="locationName">{{ locationName }}</small>
+            </div>
+            <button class="iconbutton" aria-label="Close visitor details" @click="close"><Icon name="X" /></button>
+          </div>
+          <dl>
+            <div><dt><Icon :name="device" />System</dt><dd>{{ system }}</dd></div>
+            <div><dt><Icon name="Globe" />Browser</dt><dd>{{ browser }}</dd></div>
+            <div v-if="network?.ip" class="visitorIp">
+              <dt><Icon name="MapPin" />IP address</dt>
+              <dd><template v-for="(part, i) in network.ip.split(':')" :key="i"><template v-if="i">:<wbr></template>{{ part }}</template></dd>
+            </div>
+            <div v-if="network?.organization" class="visitorOrg"><dt><Icon name="Shield" />Network</dt><dd>{{ network.organization }}</dd></div>
+            <div><dt><Icon name="Clock" />Date</dt><dd>{{ visitDate }}</dd></div>
+          </dl>
         </div>
-      </div>
-      <p>{{ greeting }}</p>
-      <ul>
-        <li><Icon :name="mobile ? 'Smartphone' : 'Monitor'" />{{ system }}</li>
-        <li><Icon name="Globe" />{{ browser === '—' ? browser : browser + ' Browser' }}</li>
-        <li v-if="network?.ip" class="visitorIp">
-          <Icon name="MapPin" />
-          <span><template v-for="(part, i) in network.ip.split(':')" :key="i"><template v-if="i">:<wbr></template>{{ part }}</template></span>
-        </li>
-        <li v-if="network?.organization" class="visitorOrg"><Icon name="Shield" /><span>{{ network.organization }}</span></li>
-        <li><Icon name="Clock" />{{ visitDate }}</li>
-      </ul>
-    </div>
+      </dialog>
+    </Teleport>
   </aside>
 </template>

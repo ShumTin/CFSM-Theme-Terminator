@@ -11,10 +11,11 @@ import { t } from '../utils/language.js'
 import ProbeChart from './ProbeChart.vue'
 import ProbeStrip from './ProbeStrip.vue'
 import Flag from './Flag.vue'
+import AssetIcon from './AssetIcon.vue'
 
 const props = defineProps({ card: { type: Object, required: true }, empty: String })
 defineEmits(['locate'])
-const { options } = useTheme()
+const { options, showHomePing } = useTheme()
 const router = useRouter()
 const row = computed(() => props.card.row)
 const expiry = computed(() => {
@@ -51,7 +52,7 @@ const resources = computed(() => {
         <span class="cardStatus"><span class="tag"><i class="dot"></i>{{ uptime(row) }}</span></span>
       </span>
       <span class="cardMeta">
-        <span><img :src="osIcon(row)" width="14" height="14" alt=""><span>{{ [row.os, row.arch].filter(Boolean).join(' · ') || '—' }}</span></span>
+        <span><AssetIcon :src="osIcon(row)" fallback="Monitor" width="14" height="14" /><span>{{ card.system || '—' }}</span></span>
         <span :title="expiry">{{ expiry }}</span>
       </span>
       <span class="resources" :aria-hidden="!row.online">
@@ -75,7 +76,7 @@ const resources = computed(() => {
       </span></span>
     </button>
     <button v-if="options.show_globe && coordinates(card.code)" class="locateCard" :aria-label="t('定位节点', 'Locate server')" @click="$emit('locate', card)"><Icon name="LocateFixed" /></button>
-    <div v-if="options.show_ping && card.lines.length" class="probeGrid" role="group" :data-layout="probeLayout(options.ping_layout, card.lines.length)"
+    <div v-if="showHomePing && card.lines.length" class="probeGrid" role="group" :data-layout="probeLayout(options.ping_layout, card.lines.length)"
          :data-style="options.ping_style" :inert="!row.online">
       <ProbeChart v-if="options.ping_style === 'chart'" :lines="card.lines" :hours="row.sys.latency_window?.hours"
                   @select="router.push(serverLink(row, $event))" />
@@ -83,7 +84,7 @@ const resources = computed(() => {
         <ProbeStrip v-for="line in card.lines" :key="line.id" :line="line" @select="router.push(serverLink(row, line.id))" />
       </template>
     </div>
-    <div v-else-if="options.show_ping && empty !== 'compact'" class="emptyProbes">
+    <div v-else-if="showHomePing && empty !== 'compact'" class="emptyProbes">
       <span v-if="empty === 'info'">{{ [row.cpu_info, row.kernel_version].filter(Boolean).join(' · ') || row.server_group }}</span>
       <span v-else>{{ t('暂无延迟采样', 'No latency samples') }}</span>
     </div>

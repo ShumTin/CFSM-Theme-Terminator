@@ -1,6 +1,8 @@
 import { isRecord } from './config.js'
 
 export const lanes = Object.freeze(['ct', 'cu', 'cm', 'bd', 'node_1', 'node_2', 'node_3', 'node_4'])
+// 空字符串沿用自动选择，自选全部取消时单独保存。
+export const noProbes = 'none'
 export const offlineAfter = 300000
 const keys = [
   'cpu', 'ram_used', 'ram_total', 'swap_used', 'swap_total', 'net_in_speed', 'net_out_speed',
@@ -164,6 +166,7 @@ export function windows(row, sys) {
 
 export function chosenLanes(available, saved) {
   if (!saved) return available.slice(0, 4)
+  if (saved === noProbes) return []
   const order = new Set(saved.split(','))
   const selected = [...order].map(key => available.find(line => line.id === key)).filter(Boolean)
   return order.has('*') ? selected.concat(available.filter(line => !order.has(line.id))) : selected

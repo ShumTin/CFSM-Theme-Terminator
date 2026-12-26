@@ -78,9 +78,13 @@ select option{background:#131b28}
 .cardName small{font:11px var(--mono);color:#93a4bd}
 .cardStatus{display:inline-flex}
 .cardStatus .tag{background:color-mix(in srgb,var(--tone) 10%,transparent);border:1px solid color-mix(in srgb,var(--tone) 12%,transparent);border-radius:20px;padding:2px 8px;font-size:11px;gap:6px}
-.cardMeta{margin-top:4px;line-height:17px;font-size:12px;color:#95a6bc}
+.cardMeta{container-type:inline-size;margin-top:4px;line-height:17px;font-size:12px;color:#95a6bc}
 .cardMeta>span{gap:6px}
-.cardMeta svg{width:15px;height:15px;color:#8aa5c7}
+.cardMeta svg{color:#8aa5c7}
+@container (max-width:278px){
+  .cardMeta>span{gap:4px;font-size:11px}
+  .cardMeta :is(img,svg){width:12px;height:12px}
+}
 .resources,.traffic,.probeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gap)}
 .resources{margin-top:17px;row-gap:14px}
 .gauge{display:grid;grid-template-columns:1fr auto;row-gap:6px;line-height:16px;color:#b5c1d1;font-size:12px;white-space:nowrap}

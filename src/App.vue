@@ -14,18 +14,17 @@ import logo from './assets/sun.svg'
 import Challenge from './components/Challenge.vue'
 import Settings from './components/Settings.vue'
 import SiteNotice from './components/SiteNotice.vue'
-import VisitorCard from './components/VisitorCard.vue'
 import Flag from './components/Flag.vue'
+import AssetIcon from './components/AssetIcon.vue'
 
 const route = useRoute()
 const router = useRouter()
 const monitor = useMonitor()
 const theme = useTheme()
 const { source, sources, events, active } = monitor
-const { title, color, options, setOption } = theme
+const { title, color, setOption } = theme
 const settings = ref()
 const incidents = ref(false)
-const resources = ref(false)
 const target = computed(() => routeTarget(route, sources.length))
 const sites = computed(monitor.forPage)
 
@@ -46,10 +45,6 @@ function openEvent(row) {
   router.push(serverLink(row))
 }
 
-function resourceError(event) {
-  if (event.target?.tagName === 'IMG' || event.type === 'vite:preloadError') resources.value = true
-}
-
 watch(target, value => {
   settings.value?.close()
   incidents.value = false
@@ -60,8 +55,6 @@ watch([incidents, active], () => {
   document.body.dataset.tab = incidents.value ? 'incidents' : active.value?.page === 'server' ? 'detail' : 'overview'
 }, { immediate: true })
 
-window.addEventListener('error', resourceError, true)
-window.addEventListener('vite:preloadError', resourceError)
 onMounted(() => {
   const hints = bindHints()
   watch([monitor.rows, monitor.detail, route], () => nextTick(hints.refresh))
@@ -69,8 +62,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   monitor.destroy()
   theme.destroy()
-  window.removeEventListener('error', resourceError, true)
-  window.removeEventListener('vite:preloadError', resourceError)
 })
 </script>
 
@@ -78,7 +69,7 @@ onBeforeUnmount(() => {
   <header>
     <div class="wrap head">
       <button id="home" class="logo" :aria-label="t('首页', 'Home')" @click="home">
-        <img :src="logo" alt="" width="20" height="18"><span>{{ title }}</span>
+        <AssetIcon :src="logo" fallback="Sun" width="20" height="18" /><span>{{ title }}</span>
       </button>
       <div class="headright">
         <a id="adminEntry" class="iconbutton" :href="source.origin + adminPath"
@@ -97,7 +88,6 @@ onBeforeUnmount(() => {
     </div>
   </header>
   <main>
-    <div v-if="resources" class="wrap notice" role="alert">{{ t('部分资源加载失败，请检查静态资源地址', 'Some assets failed to load. Check static asset paths.') }}</div>
     <div v-if="!target" class="wrap emptyState" role="alert">
       {{ t('页面不存在', 'Page not found') }}
       <button class="textAction" @click="home">{{ t('回到概览', 'Overview') }}</button>
@@ -129,7 +119,6 @@ onBeforeUnmount(() => {
   <footer class="wrap">
     <a href="https://github.com/huilang-me/CF-Server-Monitor/" :title="source.config?.version" target="_blank" rel="noopener noreferrer">Powered by CF Server Monitor</a>
   </footer>
-  <VisitorCard v-if="target?.page === 'home' && !incidents && source.rows && options.show_visitor" />
   <Settings ref="settings" />
   <Challenge v-if="challenge" :key="challenge.key + challenge.host" :item="challenge" />
   <div id="cardTip" role="tooltip" hidden></div>

@@ -8,6 +8,7 @@ import { t } from '../utils/language.js'
 import { expireText, percent, speed, volume } from '../utils/format.js'
 import { sumField, sumMoney } from '../utils/usage.js'
 import Flag from './Flag.vue'
+import VisitorCard from './VisitorCard.vue'
 
 const props = defineProps({ cards: { type: Array, required: true }, status: String })
 defineEmits(['offline'])
@@ -43,13 +44,16 @@ const value = computed(() => options.show_price && options.show_value ? sumMoney
 const expiry = computed(() => options.show_expiry && props.cards.filter(row => row.expiry != null && row.expiry >= 0 && row.expiry <= 36500)
   .reduce((first, row) => first && first.expiry <= row.expiry ? first : row, null))
 const statusVisible = computed(() => options.show_count || (options.show_peak && peak.value))
+// 首页沿用主站偏好，副站先返回时不能按默认开关发起访客查询。
+const visitorVisible = computed(() => options.show_visitor && !!sources[0].rows)
 const visible = computed(() => options.show_summary && sources.some(site => site.rows) &&
-  (statusVisible.value || traffic.value.month || traffic.value.total || spend.value.length || value.value.length || expiry.value))
+  (visitorVisible.value || statusVisible.value || traffic.value.month || traffic.value.total || spend.value.length || value.value.length || expiry.value))
 </script>
 
 <template>
   <div id="overviewMain" class="summary" :hidden="!visible">
     <div id="overviewStats">
+      <VisitorCard v-if="visible && visitorVisible" />
       <div v-if="statusVisible" id="statusStats" class="statBlock">
         <div v-if="options.show_count" id="onlineStat" class="states">
           <h1 class="ok"><i class="dot"></i><strong id="online">{{ stats.online }}</strong><span class="slash">/</span><span id="total">{{ stats.total }}</span>{{ t('台在线', 'online') }}</h1>
