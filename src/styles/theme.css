@@ -2,8 +2,8 @@ html{color-scheme:dark;--bg-primary:var(--bg)}
 :root[data-theme=light]{color-scheme:light}
 body{min-height:100dvh;background-size:cover;background-position:center;background-attachment:fixed}
 
-/* 有壁纸时按主题衬托概览文字，卡片只模糊背后的内容。 */
-body.customBackground{
+/* 浅色模式直接显示壁纸，只有深色模式叠加遮罩。 */
+[data-theme=dark] body.customBackground{
   --wall-bg:7 13 22;--wall-text:#dbe6f4;--wall-ink:#c5d2e2;--wall-alert:#ffca94;
   --wall-cover-color:rgb(var(--wall-bg) / var(--terminator-overview-opacity,60%));
   --wall-sky-color:rgb(var(--wall-bg) / var(--terminator-sky-opacity,20%));
@@ -11,19 +11,18 @@ body.customBackground{
 }
 [data-theme=light] body.customBackground{
   --wall-bg:255 255 255;--wall-text:#182e44;--wall-ink:#20354c;--wall-alert:#603009;
-  --wall-cover-color:rgb(var(--wall-bg) / var(--terminator-overview-opacity,64%));
-  --wall-sky-color:rgb(var(--wall-bg) / var(--terminator-sky-opacity,14%));
   --wall-card:rgb(255 255 255 / var(--terminator-card-opacity,74%))
 }
 body.customBackground #hero{background:transparent}
-body.customBackground #app{background:color-mix(in srgb,var(--bg) 65%,transparent)}
-body.customBackground #app:has(#hero){background:var(--wall-sky-color)}
+[data-theme=light] body.customBackground[data-tab=detail] main{background:none}
+[data-theme=dark] body.customBackground #app{background:color-mix(in srgb,var(--bg) 65%,transparent)}
+[data-theme=dark] body.customBackground #app:has(#hero){background:var(--wall-sky-color)}
 /* 窄屏或隐藏地球时概览占满一行，横向布局才从左侧向地球渐隐。 */
-body.customBackground #app:has(#overviewMain:not([hidden])){
+[data-theme=dark] body.customBackground #app:has(#overviewMain:not([hidden])){
   background:linear-gradient(var(--wall-cover-color) 340px,var(--wall-sky-color) 510px)
 }
 @media(min-width:761px){
-  body.customBackground:not(.noGlobe) #app:has(#overviewMain:not([hidden])){
+  [data-theme=dark] body.customBackground:not(.noGlobe) #app:has(#overviewMain:not([hidden])){
     background:linear-gradient(90deg,var(--wall-cover-color) max(335px,33%,50% - 300px),var(--wall-sky-color) max(520px,58%))
   }
 }
@@ -96,7 +95,7 @@ footer a:hover,.textAction{color:var(--rx)}
 .visitorHead button{margin-left:auto;flex:none}
 #visitorInfo:modal .iconbutton{width:44px;height:44px}
 #visitorInfo dl{display:grid;gap:10px;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line)}
-#visitorInfo dl>div{justify-content:space-between;align-items:baseline}
+#visitorInfo dl>div{justify-content:space-between}
 #visitorInfo dt{gap:7px;color:var(--muted);flex:none}
 #visitorInfo dt svg{width:14px;height:14px}
 #visitorInfo dd{min-width:0;text-align:right;margin:0}

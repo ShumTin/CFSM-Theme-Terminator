@@ -13,11 +13,16 @@ export function includesStatus(card, status) {
   if (status === 'traffic') return card.usage?.ratio >= 80
   return !status || card.health === status
 }
-export function matchesCard(card, filter) {
+export function matchesRegion(card, codes) {
+  return !codes.size || codes.has(card.code)
+}
+export function matchesScope(card, filter) {
   if (filter.group && card.group !== filter.group) return false
-  if (filter.code && card.code !== filter.code) return false
   if (!includesStatus(card, filter.status)) return false
   return filter.query.trim().toLowerCase().split(/\s+/).every(word => card.search.includes(word))
+}
+export function matchesCard(card, filter) {
+  return matchesRegion(card, filter.codes) && matchesScope(card, filter)
 }
 function rank(card, key) {
   if (key === 'traffic') return card.usage?.ratio ?? null

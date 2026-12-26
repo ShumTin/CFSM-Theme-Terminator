@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTheme } from '../composables/useTheme.js'
 import { serverLink } from '../router/index.js'
-import { capacity, dayCount, expireText, loadText, localTime, meter, osIcon, percent, speed, uptime, volume } from '../utils/format.js'
+import { capacity, dayCount, expireText, isMeterHot, loadText, localTime, meter, osIcon, percent, speed, uptime, volume } from '../utils/format.js'
 import { cycleLabel, money } from '../utils/usage.js'
 import { coordinates } from '../utils/regions.js'
 import { probeLayout } from '../utils/preferences.js'
@@ -56,7 +56,7 @@ const resources = computed(() => {
         <span :title="expiry">{{ expiry }}</span>
       </span>
       <span class="resources" :aria-hidden="!row.online">
-        <span v-for="resource in resources" :key="resource.name" class="gauge">
+        <span v-for="resource in resources" :key="resource.name" class="gauge" :class="{ hot: isMeterHot(resource.value) }">
           <span>{{ resource.name }} <span v-if="resource.reset" class="resetDays"><Icon name="RotateCcw" />{{ dayCount(resource.reset.days) }}</span></span>
           <strong>{{ resource.label || percent(resource.value) }}</strong>
           <i><b :style="{ width: meter(resource.value) }"></b></i><small>{{ resource.note }}</small>

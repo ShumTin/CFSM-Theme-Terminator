@@ -29,6 +29,10 @@ const markers = computed(() => props.cards.flatMap(card => {
 const selected = computed(() => selection.value.map(key => props.cards.find(card => card.key === key)).filter(Boolean))
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n))
 const elements = new Map()
+const boundMarkers = computed(() => markers.value.flatMap(marker => {
+  const pin = elements.get(marker.key)
+  return pin ? [{ ...marker, pin }] : []
+}))
 let planet, resize, intersection, drag
 let visible = false
 let active = true
@@ -39,9 +43,9 @@ let previewDone = false
 let textures
 let focus = ''
 let frame = 0, previous = 0, resume = 0, queued = 0
-let due = 0, lastPosition = 0
+let due = 0, settle = 0
 let rate = 30, sampleStart = 0, samples = 0, stable = 0
-let groups = new Map()
+let layout
 
 function setPin(key, el) {
   if (el) elements.set(key, el)
@@ -50,16 +54,13 @@ function setPin(key, el) {
 
 function position() {
   if (disposed || !active || !stage.value || !(stage.value.dataset.ready || planet.mode === 'map')) return
-  const data = []
-  for (const marker of markers.value) {
-    const pin = elements.get(marker.key)
-    if (!pin) continue
-    pin.classList.toggle('ok', !marker.offline)
-    pin.classList.toggle('down', marker.offline)
-    data.push({ ...marker, pin })
+  layout = placeMarkers(planet, stage.value, boundMarkers.value, options.labels, focus, layout)
+  // 自转时下一帧会检查待显示的标签，静止时才需要单独唤醒。
+  clearTimeout(settle)
+  if (!frame && layout.pending.size) {
+    const next = Math.min(...layout.pending.values())
+    settle = window.setTimeout(position, Math.ceil(next - performance.now()))
   }
-  lastPosition = performance.now()
-  groups = placeMarkers(planet, stage.value, data, options.labels, focus)
 }
 
 // 用目标时刻消除不同刷新率下的取整误差，长时间停顿后不补画积压帧。
@@ -101,9 +102,8 @@ function step(now) {
   if (now + 1 >= due) {
     planet.rotate(Math.min(now - previous, 120) / 1000)
     previous = now
-    const drawn = performance.now()
-    if (drawn - lastPosition >= 95) position()
-    adjustRate(drawn)
+    position()
+    adjustRate(performance.now())
     due = nextFrame(now, due, planet.accelerated ? rate : 15)
   }
   frame = requestAnimationFrame(step)
@@ -112,11 +112,13 @@ function step(now) {
 function sync() {
   const enabled = active && !disposed && visible && !document.hidden && options.auto_rotate &&
     planet.mode === 'globe' && stage.value.dataset.ready && !picker.value?.open
-  if (!enabled || drag || hovering || pausedAfterDrag || resume || pins.value?.querySelector(':focus-visible')) {
+  const rotating = enabled && !drag && !hovering && !pausedAfterDrag && !resume && !pins.value?.querySelector(':focus-visible')
+  pins.value?.classList.toggle('moving', Boolean(rotating || drag))
+  if (!rotating) {
     if (frame) {
       cancelAnimationFrame(frame)
       frame = 0
-      if (active && visible && !document.hidden && !drag && !disposed) position()
+      if (layout?.pending.size && visible && !document.hidden) position()
     }
     return
   }
@@ -198,6 +200,7 @@ function release(event) {
   clearTimeout(resume)
   resume = 0
   pausedAfterDrag = true
+  sync()
 }
 function enter(event) {
   if (event.pointerType !== 'touch') { hovering = true; sync() }
@@ -210,7 +213,7 @@ function leave(event) {
   sync()
 }
 function choose(key) {
-  selection.value = groups.get(key) || [key]
+  selection.value = layout?.groups.get(key) || [key]
   if (selection.value.length === 1 && selected.value.length) return open(selected.value[0].row)
   picker.value.showModal()
   sync()
@@ -278,13 +281,14 @@ onMounted(() => {
   if (planet.mode === 'map') planet.paint()
   void loadPreview()
 })
-onDeactivated(() => { active = false; hovering = false; pausedAfterDrag = false; endDrag(); sync() })
+onDeactivated(() => { active = false; hovering = false; pausedAfterDrag = false; clearTimeout(settle); endDrag(); sync() })
 onActivated(() => { active = true; planet.paint(); refresh() })
 onBeforeUnmount(() => {
   disposed = true
   sync()
   endDrag()
   clearTimeout(resume)
+  clearTimeout(settle)
   planet.dispose()
   resize.disconnect()
   intersection.disconnect()
@@ -298,7 +302,7 @@ defineExpose({ locate })
     <div id="earth" ref="stage" role="img" :aria-label="t('节点分布', 'Location')" @pointerdown="startDrag" @pointermove="move" @lostpointercapture="release" @pointerleave="leave"></div>
     <div id="pins" ref="pins" @pointerenter="enter" @pointerleave="leave" @focusin="sync" @focusout="nextTick(sync)">
       <button v-for="marker in markers" :key="marker.key" :ref="el => setPin(marker.key, el)"
-              class="pin" :aria-label="marker.name + ' ' + marker.description" @click="choose(marker.key)">
+              class="pin" :class="marker.offline ? 'down' : 'ok'" :aria-label="marker.name + ' ' + marker.description" @click="choose(marker.key)">
         <span class="leader"></span><i class="dot"></i>
         <span class="pinlabel"><span>{{ marker.name }}</span><b v-if="marker.description">{{ marker.description }}</b></span>
       </button>

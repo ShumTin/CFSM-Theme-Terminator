@@ -1,4 +1,4 @@
-import type {Planet} from './earth'
+import type {Planet,Projection} from './earth'
 import type {Station,Preferences} from './types'
 
 const limit=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value))
@@ -15,8 +15,43 @@ interface Size{w:number,h:number}
 interface Box extends Point,Size{}
 interface Leader extends Point{dx:number,dy:number}
 interface LabelBox extends Leader,Size{}
+interface Anchor{dx:number,dy:number,u:number,v:number}
+interface Layout extends Size{
+  mode:Projection
+  labels:Preferences['labels']
+  groups:Map<string,string[]>
+  anchors:Map<string,Anchor>
+  pending:Map<string,number>
+}
 function overlaps(a:Box,b:Box,gap:number){
   return a.x<b.x+b.w+gap&&a.x+a.w+gap>b.x&&a.y<b.y+b.h+gap&&a.y+a.h+gap>b.y
+}
+function fits(box:Box,view:Size){
+  return box.x>=3&&box.y>=2&&box.x+box.w<=view.w-4&&box.y+box.h<=view.h-4
+}
+function anchorAt(point:Point,box:LabelBox):Anchor{
+  const {dx,dy}=box
+  // 保存引线端点在标签上的比例，延迟读数变宽时仍然贴住原来那一侧。
+  return {dx,dy,u:(point.x+dx-box.x)/box.w,v:(point.y+dy-box.y)/box.h}
+}
+function keepLabel(label:Box,anchor:Anchor,view:Size,blocks:Box[]){
+  const {x,y,w,h}=label
+  const left=x+anchor.dx-w*anchor.u,top=y+anchor.dy-h*anchor.v
+  const box={x:limit(left,3,view.w-w-4),y:limit(top,2,view.h-h-4),w,h}
+  // 轻微相撞时只沿较短的方向让开，保留比新标签更小的间距。
+  for(const r of blocks){
+    if(!overlaps(r,box,2))continue
+    const dx=box.x+w/2<r.x+r.w/2?r.x-2-w-box.x:r.x+r.w+2-box.x
+    const dy=box.y+h/2<r.y+r.h/2?r.y-2-h-box.y:r.y+r.h+2-box.y
+    if(Math.abs(dx)<Math.abs(dy))box.x+=dx
+    else box.y+=dy
+  }
+  const mx=box.x-left,my=box.y-top
+  const dx=anchor.dx+mx,dy=anchor.dy+my
+  if(Math.hypot(mx,my)>6||Math.hypot(dx,dy)>110||!fits(box,view))return
+  if(overlaps(box,{x:x-7,y:y-7,w:14,h:14},1))return
+  if(blocks.some(r=>overlaps(r,box,1)))return
+  return {...box,dx,dy}
 }
 function crossesLabel(line:Leader,box:Box){
   const {x,y,dx,dy}=line
@@ -71,24 +106,41 @@ function nearestGap(label:Box,view:Size,blocks:Box[]){
   }
   return best
 }
-function avoidLabels(point:Point,boxes:LabelBox[],blocks:Box[],lines:Leader[]){
+function avoidLabels(point:Point,boxes:LabelBox[],blocks:Box[],lines:Leader[],gap:number){
   let close:LabelBox|undefined,fallback:LabelBox|undefined
   for(const box of boxes){
-    if(blocks.some(r=>overlaps(r,box,1)))continue
+    if(blocks.some(r=>overlaps(r,box,gap)))continue
     fallback??=box
     const leader={x:point.x,y:point.y,dx:box.dx,dy:box.dy}
     if(lines.some(line=>crossesLabel(line,box))||blocks.some(r=>crossesLabel(leader,r)))continue
-    if(!blocks.some(r=>overlaps(r,box,4)))return box
+    if(gap>=4||!blocks.some(r=>overlaps(r,box,4)))return box
     close??=box
   }
   return close??fallback
 }
 
 const offsets=[[32,-22],[-32,-22],[34,28],[-34,28],[33,0],[-33,0],[19,55],[-19,55],[20,-55],[-20,-55]]
-export function placeMarkers(planet:Planet,canvas:HTMLElement,markers:Marker[],labels:Preferences['labels'],focus:string){
+function findLabel(label:Box,view:Layout,blocks:Box[],lines:Leader[]){
+  const {x,y,w,h}=label
+  const q=innerWidth<=760?.48:innerWidth<=950?.7:1
+  const boxes=offsets.map(([dx,dy])=>({x:x+dx*q-(dx<0?w:0),y:y+dy*q-h/2,w,h,dx:dx*q,dy:dy*q}))
+  if(view.labels==='auto')boxes.push(...extraLabelPositions(label,view))
+  const valid=boxes.filter(b=>fits(b,view))
+  const fallback=valid[0]||boxes[0]
+  if(view.labels!=='auto')return {box:valid.find(b=>!blocks.some(r=>overlaps(r,b,4)))||fallback}
+  // 静态地图可以搜索全图空隙，旋转的球面只在节点附近找位置。
+  const free=avoidLabels(label,valid,blocks,lines,view.mode==='map'?1:4)??
+    (view.mode==='map'?nearestGap(label,view,blocks):undefined)
+  return {box:free??fallback,crowded:!free}
+}
+export function placeMarkers(planet:Planet,canvas:HTMLElement,markers:Marker[],labels:Preferences['labels'],focus:string,previous?:Layout):Layout{
   const w=canvas.clientWidth,h=canvas.clientHeight
-  const groups=new Map<string,string[]>()
-  if(!w||!h)return groups
+  const layout:Layout={w,h,mode:planet.mode,labels,groups:new Map(),anchors:new Map(),pending:new Map()}
+  if(!w||!h)return layout
+  const {groups,anchors,pending}=layout
+  const last=planet.mode==='globe'&&previous?.mode==='globe'&&previous.labels===labels&&
+    previous.w===w&&previous.h===h?previous:undefined
+  const now=performance.now()
   const mobile=innerWidth<=760
   const automatic=labels==='auto'
   const blocks:Box[]=[]
@@ -96,19 +148,25 @@ export function placeMarkers(planet:Planet,canvas:HTMLElement,markers:Marker[],l
   const mergeDistance=mobile?24:automatic?14:19
   const points=markers.map(marker=>({...marker,...planet.locate(marker)}))
   const visible=points.filter(p=>p.depth>.045&&p.x>12&&p.x<w-12&&p.y>12&&p.y<h-15)
-  const priority=(p:Marker)=>Number(p.key===focus)*100+Number(p.offline)*10+Number(p.matches)
+  const priority=(p:Marker)=>Number(p.key===focus)*100+Number(p.offline)*10+Number(p.matches)*2+(last?.anchors.has(p.key)?1:0)
   const canvasBox=canvas.getBoundingClientRect()
   for(const element of document.querySelectorAll('#space .modes,#tools,#overviewMain')){
     const r=element.getBoundingClientRect()
     if(r.width)blocks.push({x:r.x-canvasBox.x,y:r.y-canvasBox.y,w:r.width,h:r.height})
   }
+  // 常显模式不因其他标签靠近而换边，仍要给固定控件留出空间。
+  const obstacles=labels==='all'?blocks.slice():blocks
   visible.sort((a,b)=>priority(b)-priority(a))
   const hidden=new Set<string>()
   for(const p of visible){
     if(hidden.has(p.key))continue
     const group=[p.key]
+    const members=new Set(last?.groups.get(p.key))
     for(const q of visible){
-      if(q!==p&&!hidden.has(q.key)&&!groups.has(q.key)&&Math.hypot(q.x-p.x,q.y-p.y)<mergeDistance){
+      if(q===p||hidden.has(q.key)||groups.has(q.key))continue
+      // 已合并的点要再分开几像素才拆组，避免在边界反复切换。
+      const distance=mergeDistance+(members.has(q.key)?4:0)
+      if((q.x-p.x)**2+(q.y-p.y)**2<distance**2){
         hidden.add(q.key)
         group.push(q.key)
       }
@@ -129,26 +187,31 @@ export function placeMarkers(planet:Planet,canvas:HTMLElement,markers:Marker[],l
     const rect=p.pin.querySelector('.pinlabel')!.getBoundingClientRect()
     return {p,size:rect.width,ht:rect.height}
   })
-  const q=mobile?.48:innerWidth<=950?.7:1
-  const view={w,h}
   for(const {p,size,ht} of sizes){
     const {x,y,pin,key}=p
     const label={x,y,w:size,h:ht}
-    const boxes=offsets.map(([dx,dy])=>({x:x+dx*q-(dx<0?size:0),y:y+dy*q-ht/2,w:size,h:ht,dx:dx*q,dy:dy*q}))
-    if(automatic)boxes.push(...extraLabelPositions(label,view))
-    const valid=boxes.filter(b=>b.x>=3&&b.y>=2&&b.x+b.w<=w-4&&b.y+b.h<=h-4)
-    const free=automatic?avoidLabels(p,valid,blocks,lines)??nearestGap(label,view,blocks):
-      valid.find(b=>!blocks.some(r=>overlaps(r,b,4)))
-    const b=free||valid[0]||boxes[0]
-    const quiet=(labels==='off'||(automatic&&!free)||!p.matches)&&focus!==key
-    pin.classList.toggle('quiet',quiet)
+    const old=last?.anchors.get(key)
+    const retained=old&&keepLabel(label,old,layout,obstacles)
+    const {box:b,crowded}=retained?{box:retained}:findLabel(label,layout,blocks,lines)
+    const quiet=(labels==='off'||crowded||!p.matches)&&focus!==key
     pin.classList.toggle('dim',!p.matches)
     pin.classList.toggle('highlight',focus===key)
     if(!quiet){
+      anchors.set(key,anchorAt(p,b))
+      // 原位置确实放不下时先只显示圆点，新位置稳定后再展示标签。
+      if(automatic&&key!==focus&&last?.groups.has(key)){
+        const until=retained?last.pending.get(key):now+240
+        if(until&&until>now)pending.set(key,until)
+      }
       blocks.push(b)
       lines.push({x,y,dx:b.dx,dy:b.dy})
     }
-    pin.style.cssText='left:'+x+'px;top:'+y+'px;--x:'+(13+b.x-x)+'px;--y:'+(13+b.y+ht/2-y)+'px;--len:'+Math.hypot(b.dx,b.dy)+'px;--angle:'+Math.atan2(b.dy,b.dx)+'rad'
+    pin.classList.toggle('quiet',quiet||pending.has(key))
+    pin.style.translate=x+'px '+y+'px'
+    pin.style.setProperty('--x',(13+b.x-x).toFixed(2)+'px')
+    pin.style.setProperty('--y',(13+b.y+ht/2-y).toFixed(2)+'px')
+    pin.style.setProperty('--len',Math.hypot(b.dx,b.dy).toFixed(2)+'px')
+    pin.style.setProperty('--angle',Math.atan2(b.dy,b.dx).toFixed(4)+'rad')
   }
-  return groups
+  return layout
 }

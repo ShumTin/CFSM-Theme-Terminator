@@ -58,6 +58,9 @@ export function ratio(used, total) {
 export function meter(value) {
   return Math.min(100, Math.max(0, number(value) ?? 0)) + '%'
 }
+export function isMeterHot(value) {
+  return number(value) >= 90
+}
 function scaled(value, units, base) {
   const n = number(value)
   if (n == null || n < 0) return '—'

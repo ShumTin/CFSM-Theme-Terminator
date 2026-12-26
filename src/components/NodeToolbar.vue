@@ -2,8 +2,9 @@
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 import { useTheme } from '../composables/useTheme.js'
 import { t } from '../utils/language.js'
-import { regionName } from '../utils/format.js'
-import { includesStatus, sortNames } from '../utils/filters.js'
+import { includesStatus, matchesRegion, matchesScope, sortNames } from '../utils/filters.js'
+import { regionLabel } from '../utils/regionOptions'
+import RegionPicker from './RegionPicker.vue'
 
 const props = defineProps({ cards: Array, filter: Object, order: Object, count: Number, clearable: Boolean })
 const emit = defineEmits(['sort', 'clear', 'quick'])
@@ -11,9 +12,12 @@ const { options, setOption } = useTheme()
 const menu = ref('')
 const toolbar = ref()
 const input = ref()
+const regionButton = ref()
+const pending = ref(new Set())
+let openedAt = 0
 const sort = computed(sortNames)
 const statuses = computed(() => ({
-  '': t('全部状态', 'All statuses'), ok: t('在线', 'Online'), down: t('离线', 'Offline'),
+  ok: t('在线', 'Online'), down: t('离线', 'Offline'),
   traffic: t('流量预警', 'Traffic alert'), expiring: t('即将到期', 'Expiring soon')
 }))
 const groups = computed(() => {
@@ -21,26 +25,43 @@ const groups = computed(() => {
   for (const card of props.cards) result.set(card.group, (result.get(card.group) || 0) + 1)
   return [...result.entries()]
 })
-const regions = computed(() => Array.from(new Set(props.cards.map(row => row.code).filter(Boolean))).sort())
+const regionCards = computed(() => props.cards.filter(card => matchesScope(card, props.filter)))
+const regionText = computed(() => {
+  if (menu.value === 'region' || !props.filter.codes.size) return t('地区', 'Region')
+  return regionLabel(props.filter.codes.values().next().value)
+})
 const badges = computed(() => {
-  const scope = props.cards.filter(row => (!props.filter.group || row.group === props.filter.group) && (!props.filter.code || row.code === props.filter.code))
+  const scope = props.cards.filter(row => (!props.filter.group || row.group === props.filter.group) && matchesRegion(row, props.filter.codes))
+  const showOnline = !options.show_summary || !options.show_count
   return ['ok', 'down', 'traffic', 'expiring'].map(key => ({
     key, count: scope.filter(row => includesStatus(row, key)).length,
     style: { ok: 'ok', down: 'down', traffic: 'down', expiring: 'expiry' }[key]
-  })).filter(item => item.key === props.filter.status || (item.count && item.key !== 'ok'))
+  })).filter(item => item.key === props.filter.status || (item.count && (item.key !== 'ok' || showOnline)))
 })
 
 function close() { menu.value = '' }
+function toggleRegions() {
+  if (menu.value === 'region') return close()
+  openedAt = window.scrollY
+  pending.value = new Set(props.filter.codes)
+  menu.value = 'region'
+}
+function applyRegions() {
+  props.filter.codes = pending.value
+  close()
+  regionButton.value.focus({ preventScroll: true })
+}
 function clearQuery() {
   props.filter.query = ''
   input.value?.focus()
 }
-async function show(name) {
-  if (menu.value === name) return close()
-  menu.value = name
+async function showSort() {
+  if (menu.value === 'sort') return close()
+  openedAt = window.scrollY
+  menu.value = 'sort'
   await nextTick()
-  const button = document.getElementById(name === 'sort' ? 'cardSort' : 'filterButton')
-  const box = document.getElementById(name + 'Menu')
+  const button = document.getElementById('cardSort')
+  const box = document.getElementById('sortMenu')
   const bounds = button.getBoundingClientRect()
   const above = innerHeight - bounds.bottom < Math.min(300, box.scrollHeight) && bounds.top > innerHeight - bounds.bottom
   box.style.maxHeight = Math.max(90, (above ? bounds.top : innerHeight - bounds.bottom) - 18) + 'px'
@@ -49,37 +70,55 @@ async function show(name) {
   box.querySelector('[aria-checked=true]')?.focus({ preventScroll: true })
 }
 function outside(event) {
-  if (!event.target.closest('.menuTrigger,.choiceMenu')) close()
+  if (menu.value === 'region' && !event.target.closest('#regionButton,#regionPicker')) close()
+  if (menu.value === 'sort' && !event.target.closest('#cardSort,#sortMenu')) close()
+}
+function viewportChanged(event) {
+  if (!menu.value) return
+  // 点击前的滚动事件可能在弹层打开后才送达，位置没变时无需关闭。
+  if (event.type === 'scroll' && window.scrollY === openedAt) return
+  if (menu.value === 'region' && window.matchMedia('(max-width: 760px)').matches) return
+  close()
 }
 function shortcut(event) {
   if (!toolbar.value?.offsetWidth || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return
+  if (menu.value === 'region') {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      close()
+      regionButton.value.focus({ preventScroll: true })
+    }
+    return
+  }
   if (event.key === '/' && options.show_toolbar && !event.target.closest('input,textarea,[contenteditable]')) {
     event.preventDefault()
     input.value.focus()
   }
   if (event.key === 'Escape') {
-    if (menu.value) document.getElementById(menu.value === 'sort' ? 'cardSort' : 'filterButton')?.focus()
+    if (menu.value) document.getElementById('cardSort')?.focus()
     close()
     if (event.target === input.value) clearQuery()
   }
   if (menu.value && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
     event.preventDefault()
-    const buttons = [...document.querySelectorAll('#' + menu.value + 'Menu button')]
+    const buttons = [...document.querySelectorAll('#sortMenu button')]
     const step = event.key === 'ArrowDown' ? 1 : -1
     buttons[(buttons.indexOf(document.activeElement) + step + buttons.length) % buttons.length]?.focus()
   }
 }
 function stop() {
   close()
-  window.removeEventListener('scroll', close)
-  window.removeEventListener('resize', close)
+  window.removeEventListener('scroll', viewportChanged)
+  window.removeEventListener('resize', viewportChanged)
   document.removeEventListener('click', outside, true)
+  document.removeEventListener('focusin', outside)
   document.removeEventListener('keydown', shortcut)
 }
 function start() {
-  window.addEventListener('scroll', close)
-  window.addEventListener('resize', close)
+  window.addEventListener('scroll', viewportChanged)
+  window.addEventListener('resize', viewportChanged)
   document.addEventListener('click', outside, true)
+  document.addEventListener('focusin', outside)
   document.addEventListener('keydown', shortcut)
 }
 // 工具栏在节点数据返回后才挂载，可能晚于首页首次激活。
@@ -92,12 +131,22 @@ onBeforeUnmount(stop)
 <template>
   <div id="nodeToolbar" ref="toolbar" class="bar" :class="{ noSearch: !options.show_toolbar }">
     <h2 id="nodeTitle">{{ t('节点', 'Servers') }} <span id="resultCount">{{ count }}</span></h2>
-    <div id="groups" v-segment="filter.group" class="segments" :hidden="!options.show_groups" role="group" :aria-label="t('节点分组', 'Server groups')">
-      <button data-value="" @click="filter.group = ''">{{ t('全部', 'All') }}<span>{{ cards.length }}</span></button>
-      <button v-for="[name, size] in groups" :key="name" :data-value="name" @click="filter.group = name">{{ name }}<span>{{ size }}</span></button>
+    <div class="groupFilters">
+      <div id="groups" v-segment="filter.group" class="segments" :hidden="!options.show_groups" role="group" :aria-label="t('节点分组', 'Server groups')">
+        <button data-value="" @click="filter.group = ''">{{ t('全部', 'All') }}<span>{{ cards.length }}</span></button>
+        <button v-for="[name, size] in groups" :key="name" :data-value="name" @click="filter.group = name">{{ name }}<span>{{ size }}</span></button>
+      </div>
+      <button id="regionButton" ref="regionButton" aria-haspopup="dialog" aria-controls="regionPicker"
+              :class="{ filtered: filter.codes.size }" :aria-expanded="menu === 'region'" @click="toggleRegions">
+        <Icon name="Globe" /><span>{{ regionText }}</span>
+        <b v-if="menu === 'region' && pending.size">{{ pending.size }}</b>
+        <b v-else-if="menu !== 'region' && filter.codes.size > 1">+{{ filter.codes.size - 1 }}</b>
+        <Icon name="ChevronDown" />
+      </button>
     </div>
+    <RegionPicker v-if="menu === 'region'" :anchor="regionButton" :cards="regionCards" :selected="pending"
+                  @apply="applyRegions" @close="close" />
     <div class="badges">
-      <button v-if="filter.code" id="regionTag" @click="filter.code = ''">{{ regionName(filter.code) }}<Icon name="X" /></button>
       <button v-for="item in badges" :key="item.key" :data-quick="item.key" :class="item.style" :aria-pressed="filter.status === item.key" @click="emit('quick', item.key)">
         <i class="dot"></i>{{ statuses[item.key] }} <span>{{ item.count }}</span>
       </button>
@@ -109,22 +158,8 @@ onBeforeUnmount(stop)
         <kbd v-if="!filter.query" aria-hidden="true">/</kbd>
         <button v-else id="clearSearch" :aria-label="t('清除搜索', 'Clear search')" @click="clearQuery"><Icon name="X" /></button>
       </div>
-      <button id="filterButton" class="menuTrigger" :aria-label="t('筛选地区和状态', 'Filter region and status')" aria-haspopup="menu" aria-controls="filterMenu"
-              :aria-expanded="menu === 'filter'" @click="show('filter')"><Icon name="Funnel" /></button>
-      <div id="filterMenu" class="choiceMenu" role="menu" :hidden="menu !== 'filter'">
-        <div class="menuHeading">{{ t('地区', 'Region') }}</div>
-        <div id="region" role="group">
-          <button v-for="code in ['', ...regions]" :key="code" role="menuitemradio" :aria-checked="filter.code === code" @click="filter.code = code; close()">
-            {{ code ? regionName(code) : t('全部地区', 'All regions') }}<Icon name="Check" />
-          </button>
-        </div>
-        <div class="menuHeading">{{ t('状态', 'Status') }}</div>
-        <div id="filter" role="group">
-          <button v-for="(name, key) in statuses" :key="key" role="menuitemradio" :aria-checked="filter.status === key" @click="filter.status = key; close()">{{ name }}<Icon name="Check" /></button>
-        </div>
-      </div>
       <div id="sortBox">
-        <button id="cardSort" class="menuTrigger" aria-haspopup="menu" aria-controls="sortMenu" :aria-expanded="menu === 'sort'" @click="show('sort')"><span>{{ sort[order.key] }}</span><Icon name="ChevronsUpDown" /></button>
+        <button id="cardSort" class="menuTrigger" aria-haspopup="menu" aria-controls="sortMenu" :aria-expanded="menu === 'sort'" @click="showSort"><span>{{ sort[order.key] }}</span><Icon name="ChevronsUpDown" /></button>
         <button id="reverseSort" :hidden="!order.key" :aria-label="t('反转排序', 'Reverse order')" @click="order.direction *= -1"><Icon :name="order.direction === 1 ? 'ArrowUp' : 'ArrowDown'" /></button>
       </div>
       <div id="sortMenu" class="choiceMenu" role="menu" :hidden="menu !== 'sort'">

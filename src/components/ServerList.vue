@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { serverLink } from '../router/index.js'
 import { useTheme } from '../composables/useTheme.js'
 import { sortNames } from '../utils/filters.js'
-import { delayLabel, delayTone, expireText, loadText, lossLabel, megabytes, meter, percent, speed, uptime, volume } from '../utils/format.js'
+import { delayLabel, delayTone, expireText, isMeterHot, loadText, lossLabel, megabytes, meter, percent, speed, uptime, volume } from '../utils/format.js'
 import { t } from '../utils/language.js'
 import Flag from './Flag.vue'
 
@@ -40,7 +40,7 @@ function readings(lines) {
           </td>
           <td class="rowStatus" :class="card.health"><span class="tag"><i class="dot"></i>{{ uptime(card.row) }}</span></td>
           <td v-for="(cls, key) in columns" :key="key" :class="cls" :data-label="names[key]">
-            <div class="rowMeter" :class="{ hot: card[key] >= 90 }">
+            <div class="rowMeter" :class="{ hot: isMeterHot(card[key]) }">
               <strong>{{ percent(card[key]) }}</strong><i><b :style="{ width: meter(card[key]) }"></b></i><small>{{ note(card.row, key) }}</small>
             </div>
           </td>
@@ -61,7 +61,7 @@ function readings(lines) {
             <span v-else class="missing">—</span>
           </td>
           <td class="rowTraffic" :data-label="names.traffic">
-            <div v-if="card.usage?.limit" class="rowMeter">
+            <div v-if="card.usage?.limit" class="rowMeter" :class="{ hot: isMeterHot(card.usage.ratio) }">
               <strong>{{ percent(card.usage.ratio) }}</strong><i><b :style="{ width: meter(card.usage.ratio) }"></b></i><small>{{ volume(card.usage.used) }} / {{ volume(card.usage.limit) }}</small>
             </div>
             <span v-else-if="card.usage" class="unlimited">{{ volume(card.usage.used) }} · {{ t('不限', 'Unlimited') }}</span>

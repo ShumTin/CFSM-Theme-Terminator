@@ -41,14 +41,20 @@ h1{display:flex;align-items:center}
 .flat #earth{cursor:default;touch-action:auto}
 #earth:active{cursor:grabbing}
 #pins{pointer-events:none;z-index:2}
-.pin{position:absolute;width:26px;height:26px;transform:translate(-50%,-50%);pointer-events:auto;border-radius:50%;isolation:isolate}
+.pin{position:absolute;left:0;top:0;width:26px;height:26px;transform:translate(-50%,-50%);pointer-events:auto;border-radius:50%;isolation:isolate}
 .pin:hover,.pin:focus-visible,.pin.highlight{z-index:5}
 .pin .dot{width:10px;height:10px;border:1.6px solid #092035;box-shadow:0 0 1px 2px #f0fbff90,0 0 10px 4px var(--tone)}
 .pin .dot:after{content:"";position:absolute;inset:0;border:1px solid var(--tone);background:color-mix(in srgb,var(--tone) 14%,transparent);border-radius:100%;opacity:.72}
 .pin:not(.ok) .dot:after,.pin:hover .dot:after{animation:pulse 2.6s ease-out infinite}
 @keyframes pulse{0%,15%{transform:scale(.6);opacity:1}100%{transform:scale(1.7);opacity:0}}
 .pinlabel{position:absolute;white-space:nowrap;left:var(--x);top:var(--y);transform:translateY(-50%);height:31px;gap:9px;padding:0 10px;font-size:12px;color:#f7faff;line-height:1;background:#060e1cd9;backdrop-filter:blur(10px);border:1px solid #afc8f345;border-radius:7px;box-shadow:0 3px 9px #0003;pointer-events:auto}
+/* 移动时让可见标签在深度为零的平面上合成，避免文字慢速上移时吸附到整像素。 */
+#pins.moving .pin:not(.quiet){perspective:1000px}
+#pins.moving .pin:not(.quiet) .pinlabel{
+  left:0;top:0;translate:var(--x) var(--y);will-change:translate
+}
 .pinlabel b{font:500 12px var(--mono);color:var(--tone);letter-spacing:-.4px}
+.pin.ok .pinlabel b{min-width:8ch;text-align:right}
 .pin:not(.ok) .pinlabel{border-color:color-mix(in srgb,var(--tone) 60%,transparent)}
 .pin:hover .pinlabel,.pin.highlight .pinlabel,.pin:focus-visible .pinlabel{border-color:var(--tone);background:#071322}
 .pin .leader{position:absolute;left:13px;top:13px;width:var(--len);transform-origin:0 50%;transform:rotate(var(--angle));height:1px;background:linear-gradient(90deg,transparent 5px,#e2f4ffbf 7px,#e2f4ff66);z-index:-1}
@@ -98,6 +104,7 @@ select option{background:#131b28}
 .gauge:nth-child(2) b{background:var(--ok)}
 .gauge:nth-child(3) b{background:#9bafce}
 .gauge:nth-child(4) b{background:var(--accent)}
+.gauge.hot b{background:var(--down)}
 .gauge small{grid-column:1/-1;font-size:11.5px;line-height:15px;color:#99aabe}
 .resetDays{display:inline-flex;gap:2px;align-items:center;font-size:10px;color:#93a4be}
 .resetDays svg{width:10px;height:10px}

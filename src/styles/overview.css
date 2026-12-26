@@ -11,7 +11,8 @@
 .states{justify-content:space-between}
 body[data-tab=overview]{min-height:calc(100dvh + var(--statusScroll,0px))}
 .states button{font-size:14px;font-weight:400;color:#b1bdce;gap:8px;border-radius:8px}
-.states .ok{min-height:38px}
+.states .ok{min-height:38px;color:inherit;font:inherit}
+.states .ok[aria-pressed=true] #online{color:var(--ok)}
 .states .ok .dot{width:8px;height:8px;margin:0 3px 0 2px}
 #online{font:600 34px/1 Space;letter-spacing:-.04em;color:var(--ink)}
 .slash{font:400 20px/1 Space;color:#5e7088}
@@ -88,7 +89,6 @@ body[data-tab=overview] #hero:not([hidden])+#list .bar{margin-top:15px}
   .statVolumes{font-size:23px;margin-top:4px}
   #billingStats .statValue{font-size:19px;margin-top:3px}
   #billingStats .statNote,#monthAmounts:not([hidden])+#lifetimeAmounts{margin-top:1px}
-  #nodeToolbar:has(#groups[hidden]):has(#clear[hidden]) .filters{grid-row:2}
 }
 @container (max-width:365px){
   .summaryLink{gap:7px;font-size:12px}

@@ -1,0 +1,109 @@
+#regionButton,#regionPicker{
+  --regionSurface:#121c2a;--regionSoft:#0b1420;--regionLine:#2a394e;--regionInk:#eef4fd;--regionMuted:#9caec5;
+  --regionTint:#183552;--regionActive:#84c2ff;--regionEdge:#305d86;--regionHover:#1d2a3d;--regionAction:#83c3ff;--regionOnAction:#0a2037;
+  background:var(--regionSurface);color:var(--regionInk);border:1px solid var(--regionLine)
+}
+[data-theme=light] :is(#regionButton,#regionPicker){
+  --regionSurface:var(--paper);--regionSoft:var(--bg);--regionLine:var(--line);--regionInk:var(--ink);--regionMuted:var(--faint);
+  --regionTint:#eaf4ff;--regionActive:#235d9e;--regionEdge:#b3d3fa;--regionHover:var(--hover);--regionAction:#235e9f;--regionOnAction:#fff
+}
+#regionButton{height:34px;flex:none;padding:0 10px;border-radius:9px;font-size:13px;font-weight:500}
+#regionButton:hover{border-color:var(--regionMuted)}
+#regionButton[aria-expanded=true],#regionButton.filtered{color:var(--regionActive);background:var(--regionTint);border-color:var(--regionEdge)}
+#regionButton svg:last-child{width:14px;height:14px;margin-left:1px}
+#regionButton[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+#regionButton span,#regionPicker button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#regionButton span{max-width:110px}
+#regionButton b{display:grid;place-items:center;height:17px;min-width:17px;padding:0 3px;background:var(--regionSurface);font:500 11px var(--mono);border-radius:5px}
+#regionPicker{
+  --regionRow:36px;position:fixed;z-index:19;inset:0 auto auto 0;margin:0;width:488px;max-width:calc(100vw - 20px);
+  max-height:calc(100dvh - 20px);padding:0;overflow:hidden;font:13px/1.45 var(--sans);border-radius:16px;box-shadow:0 15px 42px #0007,0 4px 12px #0003
+}
+[data-theme=light] #regionPicker{box-shadow:var(--menuShadow)}
+.regionContent{display:flex;flex-direction:column;max-height:inherit;padding:16px}
+.regionHead,.regionSearch,.regionFoot,.regionChips{display:flex;align-items:center;gap:8px}
+.regionHead{justify-content:space-between;margin-bottom:15px;flex:none}
+.regionHead h3{font-size:15px;font-weight:670;letter-spacing:.1px;white-space:nowrap}
+.regionSearch{height:32px;width:205px;min-width:0;padding:0 10px;border:1px solid var(--regionLine);background:var(--regionSoft);color:var(--regionMuted);border-radius:9px;font-size:12px}
+.regionSearch:focus-within{border-color:var(--regionEdge)}
+.regionSearch svg{width:14px;height:14px}
+.regionSearch input{width:100%;min-width:0;outline:none;appearance:none;color:var(--regionInk)}
+.regionSearch input::placeholder{color:var(--regionMuted)}
+.regionClose{display:none}
+.regionBody,.regionEmpty{height:calc(var(--regionRows) * (var(--regionRow) + 4px) - 4px);min-height:0;display:grid}
+.regionEmpty{place-items:center;color:var(--regionMuted)}
+.regionBody{grid-template-columns:101px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px}
+.regionBody:not(:lang(zh)){grid-template-columns:126px minmax(0,1fr)}
+.regionContinents,.regionChoices,.regionChips{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--regionLine) transparent}
+.regionContinents,.regionChoices{display:grid;align-content:start;gap:4px 6px}
+.regionContinents{grid-template-columns:minmax(0,1fr);padding-right:11px;border-right:1px solid var(--regionLine)}
+.regionChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
+.regionBody button{height:var(--regionRow);padding:0 9px;gap:8px;justify-content:flex-start;border-radius:8px;font-weight:500;min-width:0;outline-offset:-2px}
+.regionBody:not(:lang(zh)) button{gap:5px;padding-inline:7px}
+#regionPicker .regionBody span{white-space:normal;text-align:left;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.regionChoices button{border:1px solid transparent}
+.regionBody button:hover,.regionChips button:hover{background:var(--regionHover);color:var(--regionInk)}
+.regionBody small{margin-left:auto;font:12px var(--mono);color:var(--regionMuted)}
+.regionBody button[aria-pressed=true]{background:var(--regionTint);color:var(--regionActive)}
+.regionChoices button[aria-pressed=true]{border-color:var(--regionEdge)}
+.regionBody button[aria-pressed=true] small{color:inherit}
+#regionPicker .flag{width:18px;height:14px;border-radius:2px;box-shadow:0 0 0 1px #899cb322;flex:none}
+.regionChoices button svg:last-child{height:14px;width:14px;stroke-width:2.6}
+.regionFoot{flex:none;gap:15px;border-top:1px solid var(--regionLine);padding-top:13px;margin-top:14px}
+.regionChips{flex:1;min-width:0;gap:6px}
+.regionChips button{flex:none;font-size:12px;gap:5px;border:1px solid var(--regionLine);border-radius:7px;height:28px;padding:0 7px;background:var(--regionSoft);max-width:100%;outline-offset:-2px}
+.regionChips button svg:last-child{color:var(--regionMuted);width:13px;height:13px}
+.regionClear{color:var(--regionMuted);font-size:12px}
+.regionApply{font-weight:600;color:var(--regionOnAction);background:var(--regionAction);padding:0 13px;height:34px;border-radius:9px}
+.regionApply:hover{color:var(--regionOnAction);background:color-mix(in srgb,var(--regionAction) 90%,var(--regionInk))}
+@media(min-width:761px){
+  .regionSearch:not(:lang(zh)){width:238px}
+}
+@media(max-width:760px){
+  #regionButton{height:38px}
+  #regionButton span{max-width:74px}
+  #regionPicker{
+    --regionRow:42px;inset:auto 0 0;width:100%;max-width:none;max-height:calc(100dvh - 12px);
+    border:0;border-top:1px solid var(--regionLine);border-radius:22px 22px 0 0;box-shadow:0 -6px 26px #0003
+  }
+  #regionPicker::backdrop{background:#03091859;backdrop-filter:none}
+  .regionContent{padding:9px 17px max(21px,env(safe-area-inset-bottom))}
+  .regionContent:before{content:"";flex:none;width:38px;height:4px;border-radius:3px;margin:0 auto 13px;background:color-mix(in srgb,var(--regionMuted) 52%,transparent)}
+  .regionHead{margin-bottom:12px}
+  .regionHead h3{font-size:16px}
+  .regionSearch{flex:1;margin-left:10px}
+  .regionSearch input{font-size:16px}
+  .regionSearch input::placeholder{font-size:12px}
+  .regionClose{display:flex;width:28px;height:32px;color:var(--regionMuted)}
+  .regionClose svg{width:18px;height:18px}
+  .regionBody{grid-template-columns:86px minmax(0,1fr);gap:8px}
+  .regionBody:not(:lang(zh)){grid-template-columns:106px minmax(0,1fr)}
+  .regionBody:not(:lang(zh)) button{gap:4px;padding-inline:5px}
+  .regionContinents{padding-right:8px}
+  .regionChoices{gap:4px}
+  .regionBody button{font-size:12px;gap:6px;padding:0 7px}
+  .regionBody small{font-size:11px}
+  .regionChoices button svg:last-child{width:12px;height:12px}
+  .regionFoot{gap:13px;padding-top:14px}
+  .regionApply{height:40px}
+}
+@media(max-width:409px){
+  .regionBody:not(:lang(zh)) .regionChoices{grid-template-columns:minmax(0,1fr)}
+  .regionHead:not(:lang(zh)),.regionFoot:not(:lang(zh)){flex-wrap:wrap}
+  .regionHead:not(:lang(zh)) .regionSearch{order:1;flex-basis:100%;margin:0}
+  .regionFoot:not(:lang(zh)){justify-content:flex-end}
+  .regionFoot:not(:lang(zh)) .regionChips:not(:empty){flex-basis:100%}
+}
+@media(max-width:389px){
+  #regionButton{gap:5px;padding:0 8px}
+  .regionContent{padding-inline:12px}
+  .regionHead{gap:6px}
+  .regionHead h3{font-size:14px}
+  .regionSearch{margin:0;padding:0 6px;gap:5px}
+  .regionBody{grid-template-columns:74px minmax(0,1fr);gap:5px}
+  .regionContinents{padding-right:5px}
+  .regionBody button{gap:4px;padding:0 4px}
+  .regionFoot{gap:8px}
+  .regionApply{padding-inline:9px}
+  .regionChips button{padding-inline:5px;gap:3px}
+}

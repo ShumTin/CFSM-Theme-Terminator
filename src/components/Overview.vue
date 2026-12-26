@@ -11,7 +11,7 @@ import Flag from './Flag.vue'
 import VisitorCard from './VisitorCard.vue'
 
 const props = defineProps({ cards: { type: Array, required: true }, status: String })
-defineEmits(['offline'])
+defineEmits(['quick'])
 const router = useRouter()
 const { options } = useTheme()
 const { stats, sources } = useMonitor()
@@ -56,8 +56,10 @@ const visible = computed(() => options.show_summary && sources.some(site => site
       <VisitorCard v-if="visible && visitorVisible" />
       <div v-if="statusVisible" id="statusStats" class="statBlock">
         <div v-if="options.show_count" id="onlineStat" class="states">
-          <h1 class="ok"><i class="dot"></i><strong id="online">{{ stats.online }}</strong><span class="slash">/</span><span id="total">{{ stats.total }}</span>{{ t('台在线', 'online') }}</h1>
-          <button v-if="stats.offline || status === 'down'" data-health="down" class="down" :aria-pressed="status === 'down'" @click="$emit('offline')">
+          <h1><button class="ok" data-health="ok" :aria-pressed="status === 'ok'" @click="$emit('quick', 'ok')">
+            <i class="dot"></i><strong id="online">{{ stats.online }}</strong><span class="slash">/</span><span id="total">{{ stats.total }}</span>{{ t('台在线', 'online') }}
+          </button></h1>
+          <button v-if="stats.offline || status === 'down'" data-health="down" class="down" :aria-pressed="status === 'down'" @click="$emit('quick', 'down')">
             <i class="dot"></i>{{ t('离线', 'Offline') }} <strong>{{ stats.offline }}</strong>
           </button>
         </div>
