@@ -85,7 +85,7 @@ function avoidLabels(point:Point,boxes:LabelBox[],blocks:Box[],lines:Leader[]){
 }
 
 const offsets=[[32,-22],[-32,-22],[34,28],[-34,28],[33,0],[-33,0],[19,55],[-19,55],[20,-55],[-20,-55]]
-export function placeMarkers(planet:Planet,canvas:HTMLCanvasElement,markers:Marker[],labels:Preferences['labels'],focus:string){
+export function placeMarkers(planet:Planet,canvas:HTMLElement,markers:Marker[],labels:Preferences['labels'],focus:string){
   const w=canvas.clientWidth,h=canvas.clientHeight
   const groups=new Map<string,string[]>()
   if(!w||!h)return groups

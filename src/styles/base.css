@@ -34,6 +34,10 @@ h1{display:flex;align-items:center}
 #earth,#pins{width:100%;height:100%;position:absolute;top:0;left:0;display:block}
 #space:not(.flat) #earth:not([data-ready]),#space:not(.flat) #earth:not([data-ready])+#pins{visibility:hidden}
 #earth{cursor:grab;touch-action:none}
+/* 只裁切接收拖动的透明层，保留球面外的星空和光晕。 */
+#space:not(.flat) #earth{pointer-events:none}
+#space:not(.flat) #earth::after{content:"";position:absolute;inset:0;clip-path:var(--globe-hit,circle(0px));pointer-events:auto}
+#earth>canvas{display:block;width:100%;height:100%}
 .flat #earth{cursor:default;touch-action:auto}
 #earth:active{cursor:grabbing}
 #pins{pointer-events:none;z-index:2}

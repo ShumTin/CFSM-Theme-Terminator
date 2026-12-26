@@ -15,7 +15,7 @@ import Flag from './Flag.vue'
 const props = defineProps({ cards: { type: Array, required: true }, filtered: { type: Set, required: true }, ready: Boolean })
 const router = useRouter()
 const { color, options, setOption } = useTheme()
-const canvas = ref()
+const stage = ref()
 const pins = ref()
 const picker = ref()
 const selection = ref([])
@@ -33,11 +33,14 @@ let planet, resize, intersection, drag
 let visible = false
 let active = true
 let hovering = false
+let pausedAfterDrag = false
 let disposed = false
 let previewDone = false
 let textures
 let focus = ''
 let frame = 0, previous = 0, resume = 0, queued = 0
+let due = 0, lastPosition = 0
+let rate = 30, sampleStart = 0, samples = 0, stable = 0
 let groups = new Map()
 
 function setPin(key, el) {
@@ -46,7 +49,7 @@ function setPin(key, el) {
 }
 
 function position() {
-  if (disposed || !active || !canvas.value || !(canvas.value.dataset.ready || planet.mode === 'map')) return
+  if (disposed || !active || !stage.value || !(stage.value.dataset.ready || planet.mode === 'map')) return
   const data = []
   for (const marker of markers.value) {
     const pin = elements.get(marker.key)
@@ -55,31 +58,72 @@ function position() {
     pin.classList.toggle('down', marker.offline)
     data.push({ ...marker, pin })
   }
-  groups = placeMarkers(planet, canvas.value, data, options.labels, focus)
+  lastPosition = performance.now()
+  groups = placeMarkers(planet, stage.value, data, options.labels, focus)
+}
+
+// 用目标时刻消除不同刷新率下的取整误差，长时间停顿后不补画积压帧。
+function nextFrame(now, due, rate) {
+  const interval = 1000 / rate
+  return Math.max(due + interval, now + interval / 2)
+}
+
+function adjustRate(now) {
+  if (!planet.accelerated) {
+    sampleStart = 0
+    return
+  }
+  // 首屏下载和 WebGL 恢复时的等待不计入自转性能。
+  if (!sampleStart) {
+    sampleStart = now
+    samples = 0
+    return
+  }
+  const elapsed = now - sampleStart
+  samples++
+  if (elapsed < 2000) return
+  const fps = samples * 1000 / elapsed
+  // 连续跟不上时先降帧，稳定一段时间后再尝试提速。
+  if (fps < rate * 0.8) {
+    rate = rate === 30 ? 20 : 15
+    stable = 0
+  } else if (rate < 30 && fps >= rate * 0.95) {
+    if (++stable >= 5) {
+      rate = rate === 15 ? 20 : 30
+      stable = 0
+    }
+  } else stable = 0
+  samples = 0
+  sampleStart = now
 }
 
 function step(now) {
-  const elapsed = now - previous
-  if (elapsed >= 60) {
-    planet.rotate(Math.min(elapsed, 120) / 1000)
+  if (now + 1 >= due) {
+    planet.rotate(Math.min(now - previous, 120) / 1000)
     previous = now
+    const drawn = performance.now()
+    if (drawn - lastPosition >= 95) position()
+    adjustRate(drawn)
+    due = nextFrame(now, due, planet.accelerated ? rate : 15)
   }
   frame = requestAnimationFrame(step)
 }
 
 function sync() {
   const enabled = active && !disposed && visible && !document.hidden && options.auto_rotate &&
-    planet.mode === 'globe' && canvas.value.dataset.ready && !picker.value?.open
-  if (!enabled || drag || hovering || resume || pins.value?.querySelector(':focus-visible')) {
+    planet.mode === 'globe' && stage.value.dataset.ready && !picker.value?.open
+  if (!enabled || drag || hovering || pausedAfterDrag || resume || pins.value?.querySelector(':focus-visible')) {
     if (frame) {
       cancelAnimationFrame(frame)
       frame = 0
-      if (active && visible && !document.hidden && !drag && !disposed) planet.paint()
+      if (active && visible && !document.hidden && !drag && !disposed) position()
     }
     return
   }
   if (!frame) {
     previous = performance.now()
+    sampleStart = 0
+    due = previous + 1000 / (planet.accelerated ? rate : 15)
     frame = requestAnimationFrame(step)
   }
 }
@@ -107,12 +151,15 @@ function locate(card) {
   if (planet.mode === 'globe') planet.focus(point)
   planet.paint()
   rest()
-  canvas.value.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  stage.value.scrollIntoView({ block: 'center', behavior: 'smooth' })
 }
 function startDrag(event) {
-  if (planet.mode === 'map' || event.button !== 0 || !event.isPrimary) return
-  canvas.value.setPointerCapture(event.pointerId)
-  drag = { x: event.clientX, y: event.clientY, lon: planet.camera.lon, lat: planet.camera.lat, id: event.pointerId }
+  if (drag || planet.mode === 'map' || event.button !== 0 || !event.isPrimary) return
+  stage.value.setPointerCapture(event.pointerId)
+  drag = {
+    id: event.pointerId, type: event.pointerType, x: event.clientX, y: event.clientY,
+    lon: planet.camera.lon, lat: planet.camera.lat, moved: false, due: 0
+  }
   sync()
 }
 function move(event) {
@@ -120,21 +167,46 @@ function move(event) {
   const dx = event.clientX - drag.x
   const dy = event.clientY - drag.y
   if (event.pointerType === 'touch' && document.querySelector('#panel[open]') && Math.abs(dy) > Math.abs(dx)) return
-  const scale = 115 / (canvas.value.clientHeight * planet.camera.zoom)
+  if (!dx && !dy && !drag.moved) return
+  drag.moved = true
+  const scale = 115 / (stage.value.clientHeight * planet.camera.zoom)
   planet.camera.lon = (drag.lon - dx * scale) % 360
   planet.camera.lat = clamp(drag.lat + dy * scale, -85, 85)
   focus = ''
-  if (!queued) queued = requestAnimationFrame(() => { queued = 0; planet.move() })
+  if (!queued) queued = requestAnimationFrame(drawDrag)
 }
-function release() {
+function drawDrag(now) {
+  if (now + 1 < drag.due) {
+    queued = requestAnimationFrame(drawDrag)
+    return
+  }
+  queued = 0
+  drag.due = nextFrame(now, drag.due || now, planet.accelerated && rate === 30 ? 60 : 30)
+  planet.paint()
+}
+function endDrag() {
+  cancelAnimationFrame(queued)
+  queued = 0
   drag = null
-  rest(800)
+}
+function release(event) {
+  if (drag?.id !== event.pointerId) return
+  if (queued) planet.paint()
+  const waitForLeave = drag.moved && drag.type !== 'touch'
+  endDrag()
+  if (!waitForLeave) return rest(800)
+  clearTimeout(resume)
+  resume = 0
+  pausedAfterDrag = true
 }
 function enter(event) {
   if (event.pointerType !== 'touch') { hovering = true; sync() }
 }
-function leave() {
+function leave(event) {
+  if (event.pointerType === 'touch') return
   hovering = false
+  // 在球面与节点标签之间移动时，保留拖动后选定的视角。
+  if (event.relatedTarget !== stage.value && !pins.value?.contains(event.relatedTarget)) pausedAfterDrag = false
   sync()
 }
 function choose(key) {
@@ -178,10 +250,11 @@ watch(() => props.ready, refine, { flush: 'post' })
 watch([markers, () => options.labels], position, { flush: 'post' })
 watch(() => options.auto_rotate, sync)
 watch(() => options.projection, mode => {
+  pausedAfterDrag = false
   planet.mode = mode
   planet.paint()
   refresh()
-  reveal(canvas.value)
+  reveal(stage.value)
   reveal(pins.value)
 }, { flush: 'post' })
 watch(color, value => {
@@ -190,25 +263,29 @@ watch(color, value => {
   if (value === 'dark') void refine()
 })
 onMounted(() => {
-  planet = new Planet(canvas.value, position)
+  planet = new Planet(stage.value, position)
   planet.theme = color.value
   planet.mode = options.projection
   resize = new ResizeObserver(() => { if (active) planet.paint() })
-  resize.observe(canvas.value)
-  intersection = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; refresh() })
-  intersection.observe(canvas.value)
+  resize.observe(stage.value)
+  intersection = new IntersectionObserver(entries => {
+    // 快速滚出再返回时，同一批通知可能同时包含离开和进入视口。
+    visible = entries.at(-1)?.isIntersecting
+    refresh()
+  })
+  intersection.observe(stage.value)
   document.addEventListener('visibilitychange', refresh)
   if (planet.mode === 'map') planet.paint()
   void loadPreview()
 })
-onDeactivated(() => { active = false; hovering = false; sync(); planet.stop() })
+onDeactivated(() => { active = false; hovering = false; pausedAfterDrag = false; endDrag(); sync() })
 onActivated(() => { active = true; planet.paint(); refresh() })
 onBeforeUnmount(() => {
   disposed = true
   sync()
-  cancelAnimationFrame(queued)
+  endDrag()
   clearTimeout(resume)
-  planet.stop()
+  planet.dispose()
   resize.disconnect()
   intersection.disconnect()
   document.removeEventListener('visibilitychange', refresh)
@@ -218,7 +295,7 @@ defineExpose({ locate })
 
 <template>
   <div id="space" :class="{ flat: options.projection === 'map' }">
-    <canvas id="earth" ref="canvas" :aria-label="t('节点分布', 'Location')" @pointerdown="startDrag" @pointermove="move" @lostpointercapture="release"></canvas>
+    <div id="earth" ref="stage" role="img" :aria-label="t('节点分布', 'Location')" @pointerdown="startDrag" @pointermove="move" @lostpointercapture="release" @pointerleave="leave"></div>
     <div id="pins" ref="pins" @pointerenter="enter" @pointerleave="leave" @focusin="sync" @focusout="nextTick(sync)">
       <button v-for="marker in markers" :key="marker.key" :ref="el => setPin(marker.key, el)"
               class="pin" :aria-label="marker.name + ' ' + marker.description" @click="choose(marker.key)">

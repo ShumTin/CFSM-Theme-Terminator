@@ -46,7 +46,7 @@ summary{cursor:pointer}
 #tools button+button{border-left:1px solid #ffffff14;border-top:0}
 #tools button{height:26px;width:29px}
 #space.flat{padding-bottom:44px}
-#space.flat canvas{height:calc(100% - 33px)}
+#space.flat #earth{height:calc(100% - 33px)}
 .pin .dot{width:8px;height:8px}
 .pin .dot:after{inset:3px}
 .pinlabel{height:23px;padding:0 6px;gap:4px;font-size:10px;border-radius:5px}

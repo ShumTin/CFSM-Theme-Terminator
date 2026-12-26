@@ -6,12 +6,14 @@ import night from '../assets/8k_earth_nightmap.jpg'
 import day from '../assets/2k_earth_daymap.jpg'
 import clouds from '../assets/2k_earth_clouds.jpg'
 import type {Station,Preferences} from './types'
+import {channel,createGlobeGL} from './earthGL'
 
 const rad = Math.PI/180
-interface PixelLayer {data:Uint8ClampedArray, w:number,h:number}
-interface Textures {night:PixelLayer,day:PixelLayer,clouds:PixelLayer}
+export interface PixelLayer {data:Uint8Array,w:number,h:number}
+export interface Textures {readonly night:PixelLayer,readonly day:PixelLayer,readonly clouds:PixelLayer}
+export interface Atmosphere {layer:HTMLCanvasElement,flare?:HTMLCanvasElement,radius:number,theme:Preferences['theme']}
 interface Position {x:number,y:number,depth:number}
-interface View {cx:number,cy:number,r:number,tilt:number,lon:number,lat:number,w:number,h:number}
+export interface View {cx:number,cy:number,r:number,tilt:number,lon:number,lat:number,w:number,h:number}
 type ShadePixel=(dst:Uint8ClampedArray,o:number,u:number,v:number,x:number,y:number,z:number)=>void
 interface MapColors {land:[string,string,string],ocean:string,edge:string,coast:string,grid:string}
 const mapColors:Record<Preferences['theme'],MapColors>={
@@ -24,7 +26,7 @@ const sphere:GeoPermissibleObjects={type:'Sphere'}
 const land = feature(atlas as never,atlas.objects.land as never) as GeoPermissibleObjects
 function pixels(g:CanvasRenderingContext2D,y:number,w:number):PixelLayer{
   const h=w/2
-  return {data:g.getImageData(0,y,w,h).data,w,h}
+  return {data:new Uint8Array(g.getImageData(0,y,w,h).data.buffer),w,h}
 }
 function previewLayers(img:HTMLImageElement):Textures{
   // 首屏图从上到下依次为夜景、日景和云层，使用与高清图相同的球面投影。
@@ -34,16 +36,19 @@ function previewLayers(img:HTMLImageElement):Textures{
   c.height=img.naturalHeight
   const g=c.getContext('2d',{willReadFrequently:true})!
   g.drawImage(img,0,0)
-  return {night:pixels(g,0,w),day:pixels(g,w/2,w),clouds:pixels(g,w,w)}
+  return {night:channel(pixels(g,0,w),0),day:pixels(g,w/2,w),clouds:channel(pixels(g,w,w),0)}
 }
-async function loadTexture(name:keyof Textures,max:number):Promise<PixelLayer>{
+async function loadImage(url:string){
   const img = new Image()
-  img.src={night,day,clouds}[name]
+  img.src=url
   await img.decode()
+  return img
+}
+function texture(img:HTMLImageElement,max:number):PixelLayer{
   const c=document.createElement('canvas')
   c.width=Math.min(max,img.naturalWidth)
   c.height=c.width/2
-  const g=c.getContext('2d')!
+  const g=c.getContext('2d',{willReadFrequently:true})!
   g.drawImage(img,0,0,c.width,c.height)
   return pixels(g,0,c.width)
 }
@@ -101,7 +106,7 @@ function globePoint(v:View,node:Station):Position {
   return {x:v.cx+v.r*(x*c-y*s),y:v.cy+v.r*(x*s+y*c),depth}
 }
 function sample(layer:PixelLayer,u:number,v:number) {
-  return (((layer.h*v)|0)*layer.w+((layer.w*u)|0))*4
+  return ((layer.h*v)|0)*layer.w+((layer.w*u)|0)
 }
 // 光晕的指数固定，每帧逐像素计算时复用平方项。
 function power11(x:number){
@@ -111,7 +116,7 @@ function power11(x:number){
 function nightSurface({night,day,clouds:cloud}:Textures):ShadePixel{
   const n=night.data,d=day.data,k=cloud.data
   return (dst,o,u,v,x,y,z)=>{
-    const ni=sample(night,u,v),di=sample(day,u,v),ci=sample(cloud,u,v)
+    const ni=sample(night,u,v),di=sample(day,u,v)*4,ci=sample(cloud,u,v)
     const ndot=-.62*x-.7846*y
     const sun=Math.max(0,ndot)
     const twilight=Math.max(0,ndot-z*.94)
@@ -131,7 +136,7 @@ function nightSurface({night,day,clouds:cloud}:Textures):ShadePixel{
 function daySurface({day,clouds:cloud}:Textures):ShadePixel{
   const d=day.data,k=cloud.data
   return (dst,o,u,v,x,y,z)=>{
-    const di=sample(day,u,v),ci=sample(cloud,u,v)
+    const di=sample(day,u,v)*4,ci=sample(cloud,u,v)
     const sun=Math.max(0,-.48*x-.54*y+.69*z)
     const light=.76+.35*sun
     // 保留陆地细节，海面取更明亮的蓝色，临近地平线时逐渐融入大气。
@@ -210,50 +215,95 @@ function world(g:CanvasRenderingContext2D,v:View,colors:MapColors){
 }
 const skies={dark:sky,light:daySky}
 const surfaces={dark:nightSurface,light:daySurface}
-function skyLayer(view:View,theme:Preferences['theme'],ratio:number){
+function skyLayer(view:View,ratio:number,draw:typeof sky){
   const layer=document.createElement('canvas')
-  layer.width=Math.round(view.w*ratio)
-  layer.height=Math.round(view.h*ratio)
+  layer.width=Math.ceil(view.w*ratio)
+  layer.height=Math.ceil(view.h*ratio)
   const g=layer.getContext('2d')!
   g.scale(ratio,ratio)
-  skies[theme](g,view)
-  return {layer,radius:view.r,theme}
+  draw(g,view)
+  return layer
 }
 export class Planet {
   mode:Projection='globe'
   theme:Preferences['theme']='dark'
   camera={...initial}
   private layers?:Textures
-  private night?:Promise<PixelLayer>
+  private nightRequested=false
+  private canvas=document.createElement('canvas')
   private surface=document.createElement('canvas')
+  private gpu:ReturnType<typeof createGlobeGL>=null
   private grid?:ReturnType<typeof projectSurface>
-  private sky?:ReturnType<typeof skyLayer>
+  private sky?:Atmosphere
   private view!:View
-  private timer=0
-  constructor(private canvas:HTMLCanvasElement,private positions:()=>void){}
+  private disposed=false
+  constructor(private stage:HTMLElement,private positions:()=>void){
+    this.surface.addEventListener('webglcontextlost',this.onLost)
+    this.surface.addEventListener('webglcontextrestored',this.onRestored)
+  }
+  get accelerated(){
+    return !!this.gpu&&this.stage.dataset.ready==='yes'
+  }
+  private connect(){
+    try{this.gpu=createGlobeGL(this.surface)}
+    catch{this.gpu=null}
+  }
+  private onLost=(event:Event)=>{
+    event.preventDefault()
+    this.gpu=null
+    if(this.mode==='globe')this.paint()
+  }
+  private onRestored=()=>{
+    this.connect()
+    if(this.mode==='globe')this.paint()
+  }
+  dispose(){
+    this.disposed=true
+    this.surface.removeEventListener('webglcontextlost',this.onLost)
+    this.surface.removeEventListener('webglcontextrestored',this.onRestored)
+    this.gpu?.dispose()
+    this.gpu=null
+  }
   preview(img:HTMLImageElement){
     if(this.layers||!img.naturalWidth)return
     this.layers=previewLayers(img)
-    this.canvas.dataset.ready='preview'
+    this.stage.dataset.ready='preview'
     if(this.mode==='globe')this.paint()
   }
-  private nightTexture(){
-    return this.night??=loadTexture('night',innerWidth<640?2560:5120)
+  private nightTexture(img:HTMLImageElement){
+    const size=Math.min(this.gpu?.limit??5120,innerWidth<640?2560:5120)
+    return channel(texture(img,size),0)
+  }
+  private async prepareSurface(){
+    // 高清图并行下载，先让浏览器把首屏预览提交到屏幕，再创建 WebGL 上下文。
+    await new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+    if(!this.disposed)this.connect()
   }
   async load(){
-    const nightLayer=this.theme==='light'&&this.layers?this.layers.night:this.nightTexture()
-    const [day,clouds,night]=await Promise.all([loadTexture('day',2048),loadTexture('clouds',2048),nightLayer])
-    this.layers={night,day,clouds}
-    this.canvas.dataset.ready='yes'
+    this.nightRequested=this.theme==='dark'||!this.layers
+    const [land,cloud,lights]=await Promise.all([
+      loadImage(day),loadImage(clouds),this.nightRequested?loadImage(night):null,this.prepareSurface()
+    ])
+    if(this.disposed)return
+    const size=Math.min(this.gpu?.limit??2048,innerWidth<640?1536:2048)
+    this.layers={
+      day:texture(land,size),
+      clouds:channel(texture(cloud,size),0),
+      night:lights?this.nightTexture(lights):this.layers!.night
+    }
+    this.stage.dataset.ready='yes'
     if(this.mode==='globe')this.paint()
   }
   async refineNight(){
-    if(this.night||!this.layers||this.canvas.dataset.ready!=='yes')return
-    this.layers.night=await this.nightTexture()
+    if(this.nightRequested||!this.layers||this.stage.dataset.ready!=='yes')return
+    this.nightRequested=true
+    const img=await loadImage(night)
+    if(this.disposed)return
+    this.layers={...this.layers,night:this.nightTexture(img)}
     if(this.mode==='globe'&&this.theme==='dark')this.paint()
   }
   private layout():View {
-    const w=this.canvas.clientWidth,h=this.canvas.clientHeight
+    const w=this.stage.clientWidth,h=this.stage.clientHeight
     const {zoom,lon,lat}=this.camera
     const radius=Math.min(w*.434,h*.936)
     return {cx:w*.51,cy:h*.49+radius*.53*zoom,r:radius*zoom,tilt:-.23,lon,lat,w,h}
@@ -264,55 +314,85 @@ export class Planet {
     return {x,y,depth:1}
   }
   paint(){
-    clearTimeout(this.timer)
-    const budget=this.canvas.dataset.ready==='preview'?240000:1710000
-    this.draw(Math.min(devicePixelRatio*1.28,2,Math.sqrt(budget/Math.max(1,this.canvas.clientWidth*this.canvas.clientHeight))))
-  }
-  move(){
-    this.draw(.52)
-    clearTimeout(this.timer)
-    this.timer=window.setTimeout(()=>this.paint(),100)
+    if(this.disposed||!this.stage.isConnected)return
+    const previous=this.view
+    this.view=this.layout()
+    const {w,h,r,cx,cy}=this.view
+    if(!w||!h)return
+    if(previous?.r!==r||previous.cx!==cx||previous.cy!==cy){
+      this.stage.style.setProperty('--globe-hit',`circle(${r}px at ${cx}px ${cy}px)`)
+    }
+    if(this.mode==='map')this.drawMap()
+    else if(this.layers)this.drawGlobe(this.layers)
+    else return
+    this.positions()
   }
   rotate(seconds:number){
+    if(!this.layers||!this.view.w||!this.view.h)return
     this.camera.lon=(this.camera.lon-2*seconds+360)%360
-    const area=this.canvas.clientWidth*this.canvas.clientHeight
-    this.draw(Math.min(devicePixelRatio,1.25,Math.sqrt(240000/Math.max(1,area))))
+    this.view.lon=this.camera.lon
+    this.drawGlobe(this.layers)
   }
   focus(n:Station){
     this.camera={lon:n.lon,lat:n.lat-29,zoom:1}
   }
-  stop(){
-    clearTimeout(this.timer)
+  private show(canvas:HTMLCanvasElement){
+    if(this.stage.firstChild!==canvas)this.stage.replaceChildren(canvas)
   }
-  private draw(scale:number){
-    this.view=this.layout()
+  private drawMap(){
     const v=this.view
-    if(!v.w||!v.h)return
-    // 贴图未就绪时不单独绘制大气光晕，避免刷新时出现白色球面。
-    if(this.mode==='globe'&&!this.layers)return
     const ratio=Math.max(1,Math.min(devicePixelRatio,2))
-    const width=Math.round(v.w*ratio),height=Math.round(v.h*ratio)
-    if(this.canvas.width!==width)this.canvas.width=width
-    if(this.canvas.height!==height)this.canvas.height=height
+    this.canvas.width=Math.round(v.w*ratio)
+    this.canvas.height=Math.round(v.h*ratio)
     const g=this.canvas.getContext('2d')!
-    g.setTransform(ratio,0,0,ratio,0,0)
-    g.clearRect(0,0,v.w,v.h)
-    if(this.mode==='map'){
-      g.save()
-      world(g,v,mapColors[this.theme])
-      g.restore()
-    }else {
-      // 旋转时星空和大气层位置不变，仅在尺寸、半径或主题变化时重画。
-      const sky=this.sky
-      if(!sky||sky.layer.width!==width||sky.layer.height!==height||sky.radius!==v.r||sky.theme!==this.theme){
-        this.sky=skyLayer(v,this.theme,ratio)
-      }
-      g.drawImage(this.sky!.layer,0,0,width/ratio,height/ratio)
-      if(!this.grid?.matches(v,scale))this.grid=projectSurface(v,scale)
-      this.grid.draw(v.lon,surfaces[this.theme](this.layers!),this.surface)
-      g.drawImage(this.surface,0,0,this.surface.width/scale,this.surface.height/scale)
-      if(this.theme==='dark')sunrise(g,v)
+    g.scale(ratio,ratio)
+    world(g,v,mapColors[this.theme])
+    this.show(this.canvas)
+  }
+  private atmosphere(ratio:number){
+    const v=this.view,sky=this.sky
+    if(sky&&sky.layer.width===Math.ceil(v.w*ratio)&&sky.layer.height===Math.ceil(v.h*ratio)&&
+      sky.radius===v.r&&sky.theme===this.theme)return sky
+    return this.sky={
+      layer:skyLayer(v,ratio,skies[this.theme]),
+      flare:this.theme==='dark'?skyLayer(v,ratio,sunrise):undefined,
+      radius:v.r,theme:this.theme
     }
-    this.positions()
+  }
+  private density(budget:number){
+    const {w,h}=this.view
+    // 同一渲染器在自转、拖动、静止时使用相同的像素预算。
+    return Math.min(devicePixelRatio*1.28,2,Math.sqrt(budget/(w*h)))
+  }
+  private drawGlobe(layers:Textures){
+    const v=this.view
+    if(this.gpu&&this.accelerated){
+      const ratio=Math.min(this.density(1710000),this.gpu.limit/Math.max(v.w,v.h))
+      try{
+        this.show(this.surface)
+        this.gpu.draw(v,layers,this.atmosphere(ratio))
+        this.grid=undefined
+        return
+      }catch{
+        // 纹理分配失败时立即用同一视角重绘，保留拖动、缩放和定位。
+        this.gpu.dispose()
+        this.gpu=null
+      }
+    }
+    const ratio=this.density(this.stage.dataset.ready==='preview'?240000:480000)
+    const sky=this.atmosphere(ratio)
+    if(!this.grid?.matches(v,ratio))this.grid=projectSurface(v,ratio)
+    this.grid.draw(v.lon,surfaces[this.theme](layers),this.canvas)
+    const g=this.canvas.getContext('2d')!
+    g.save()
+    g.setTransform(1,0,0,1,0,0)
+    g.globalCompositeOperation='destination-over'
+    g.drawImage(sky.layer,0,0)
+    if(sky.flare){
+      g.globalCompositeOperation='screen'
+      g.drawImage(sky.flare,0,0)
+    }
+    g.restore()
+    this.show(this.canvas)
   }
 }
