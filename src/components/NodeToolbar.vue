@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onActivated, onDeactivated, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 import { useTheme } from '../composables/useTheme.js'
 import { t } from '../utils/language.js'
 import { regionName } from '../utils/format.js'
@@ -76,12 +76,15 @@ function stop() {
   document.removeEventListener('click', outside, true)
   document.removeEventListener('keydown', shortcut)
 }
-onActivated(() => {
+function start() {
   window.addEventListener('scroll', close)
   window.addEventListener('resize', close)
   document.addEventListener('click', outside, true)
   document.addEventListener('keydown', shortcut)
-})
+}
+// 工具栏在节点数据返回后才挂载，可能晚于首页首次激活。
+onMounted(start)
+onActivated(start)
 onDeactivated(stop)
 onBeforeUnmount(stop)
 </script>
