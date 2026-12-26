@@ -26,18 +26,6 @@ function tooltip(point) {
   if (point.loss !== false) text.push(t('丢包', 'Loss') + ' ' + lossLabel(point.loss))
   return text.join(' · ')
 }
-const path = computed(() => {
-  const values = props.line.points.map(point => point.ping)
-  const top = Math.max(1, ...values.filter(value => typeof value === 'number'))
-  let d = ''
-  values.forEach((value, i) => {
-    if (typeof value !== 'number') return
-    const x = 150 * i / Math.max(1, values.length - 1)
-    const y = 26 - value / top * 24
-    d += (typeof values[i - 1] === 'number' ? 'L' : 'M') + x + ',' + y + 'h0.1'
-  })
-  return d
-})
 </script>
 
 <template>
@@ -47,9 +35,6 @@ const path = computed(() => {
     </span>
     <span v-if="options.ping_style === 'blocks'" class="trace strip" aria-hidden="true">
       <i v-for="point in points" :key="point.ts" :class="tone(point)" :data-tip="tooltip(point)"><b></b></i>
-    </span>
-    <span v-else-if="options.ping_style === 'chart'" class="trace miniChart" :class="tone(line)">
-      <svg viewBox="0 0 150 28" preserveAspectRatio="none"><path :d="path" stroke="var(--shade)" stroke-linecap="round" stroke-width="1.5" fill="none" /></svg>
     </span>
   </button>
 </template>

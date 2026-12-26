@@ -6,7 +6,9 @@ import { serverLink } from '../router/index.js'
 import { capacity, dayCount, expireText, loadText, localTime, meter, osIcon, percent, speed, uptime, volume } from '../utils/format.js'
 import { cycleLabel, money } from '../utils/usage.js'
 import { coordinates } from '../utils/regions.js'
+import { probeLayout } from '../utils/preferences.js'
 import { t } from '../utils/language.js'
+import ProbeChart from './ProbeChart.vue'
 import ProbeStrip from './ProbeStrip.vue'
 import Flag from './Flag.vue'
 
@@ -73,9 +75,13 @@ const resources = computed(() => {
       </span></span>
     </button>
     <button v-if="options.show_globe && coordinates(card.code)" class="locateCard" :aria-label="t('定位节点', 'Locate server')" @click="$emit('locate', card)"><Icon name="LocateFixed" /></button>
-    <div v-if="options.show_ping && card.lines.length" class="probeGrid" role="group" :data-layout="card.lines.length === 1 ? 'rows' : options.ping_layout"
+    <div v-if="options.show_ping && card.lines.length" class="probeGrid" role="group" :data-layout="probeLayout(options.ping_layout, card.lines.length)"
          :data-style="options.ping_style" :inert="!row.online">
-      <ProbeStrip v-for="line in card.lines" :key="line.id" :line="line" @select="router.push(serverLink(row, line.id))" />
+      <ProbeChart v-if="options.ping_style === 'chart'" :lines="card.lines" :hours="row.sys.latency_window?.hours"
+                  @select="router.push(serverLink(row, $event))" />
+      <template v-else>
+        <ProbeStrip v-for="line in card.lines" :key="line.id" :line="line" @select="router.push(serverLink(row, line.id))" />
+      </template>
     </div>
     <div v-else-if="options.show_ping && empty !== 'compact'" class="emptyProbes">
       <span v-if="empty === 'info'">{{ [row.cpu_info, row.kernel_version].filter(Boolean).join(' · ') || row.server_group }}</span>

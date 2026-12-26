@@ -8,7 +8,7 @@ export const defaults = Object.freeze({
   show_ping: true, show_visitor: true, auto_rotate: true,
   theme: 'auto', hero_peak: 'mem', primary_currency: 'CNY', speed_unit: 'Mbps',
   empty_ping_mode: 'auto', projection: 'globe', labels: 'auto', layout: 'cards',
-  ping_layout: 'grid', ping_style: 'blocks', ping_probes: ''
+  ping_layout: 'auto', ping_style: 'blocks', ping_probes: ''
 })
 
 const available = {
@@ -16,7 +16,12 @@ const available = {
   primary_currency: ['CNY', 'USD'], speed_unit: ['Mbps', 'bytes'],
   empty_ping_mode: ['auto', 'compact', 'info', 'placeholder'],
   projection: ['globe', 'map'], labels: ['auto', 'all', 'off'],
-  layout: ['cards', 'list'], ping_layout: ['grid', 'rows'], ping_style: ['blocks', 'chart', 'compact']
+  layout: ['cards', 'list'], ping_layout: ['auto', 'grid', 'rows'], ping_style: ['blocks', 'chart', 'compact']
+}
+
+export function probeLayout(layout, count) {
+  if (layout !== 'auto') return layout
+  return count <= 3 ? 'rows' : 'grid'
 }
 
 export function readOptions(input) {

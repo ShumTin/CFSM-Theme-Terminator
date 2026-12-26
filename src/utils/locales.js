@@ -36,6 +36,8 @@ export const messages = {
   'Time range': ['圖表時段', '期間', 'Rentang waktu', 'Période', 'Período'],
   'System resources': ['系統資源', 'システムリソース', 'Sumber daya sistem', 'Ressources système', 'Recursos del sistema'],
   'Latency': ['延遲', '遅延', 'Latensi', 'Latence', 'Latencia'],
+  'Last {n} h': ['近 {n} 小時', '直近 {n} 時間', '{n} jam terakhir', 'Dernières {n} h', 'Últimas {n} h'],
+  'Not enough samples': ['取樣不足', 'サンプル不足', 'Sampel belum cukup', 'Échantillons insuffisants', 'Muestras insuficientes'],
   'Range': ['涵蓋', '期間', 'Periode', 'Plage', 'Intervalo'],
   'Samples': ['取樣', 'サンプル', 'Sampel', 'Mesures', 'Muestras'],
   'Loss': ['封包遺失', '損失', 'Hilang', 'Perte', 'Pérdida'],

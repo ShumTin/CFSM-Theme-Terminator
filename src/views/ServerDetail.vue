@@ -11,7 +11,7 @@ const router = useRouter()
 const route = useRoute()
 const { detail } = useMonitor()
 const panel = ref()
-const probe = computed(() => lanes.includes(route.query.probe) ? route.query.probe : '')
+const probe = computed(() => route.query.probe === 'all' || lanes.includes(route.query.probe) ? route.query.probe : '')
 function back() {
   if (history.state?.fromDashboard && history.state?.back === '/') router.back()
   else router.push({ name: 'home' })

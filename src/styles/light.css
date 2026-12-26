@@ -92,7 +92,7 @@
 [data-theme=light] .probe:is(:hover,:focus-visible):before{background:#2c588608}
 [data-theme=light] .absent{--shade:#c9d5e4}
 [data-theme=light] .probeHead .absent,[data-theme=light] .readings .absent{color:var(--faint)}
-[data-theme=light] .miniChart{background:linear-gradient(transparent 95%,var(--line) 95%)}
+[data-theme=light] .probeGrid[data-style=chart]{--ok:#547649;--slow:#8a5f14;--down:#b84a32}
 [data-theme=light] .strip .low{--shade:#099c84}
 [data-theme=light] .strip .mid{--shade:#cd8323}
 [data-theme=light] .strip .high{--shade:#dc425b}

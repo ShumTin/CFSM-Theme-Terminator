@@ -38,8 +38,7 @@ summary{cursor:pointer}
 :root{--margin:20px}
 .head{height:48px}
 .headright .iconbutton{width:40px;height:40px}
-.logo{height:48px;font-size:21px;gap:4px}
-.logo svg{width:33px}
+.logo{height:48px}
 #space{position:relative;inset:auto;width:calc(100% + var(--margin)*2);margin:0 calc(0px - var(--margin));height:clamp(245px,59vw,354px)}
 .modes{top:auto;bottom:12px;right:auto;left:var(--margin);padding:2px}
 .modes button{width:32px;height:32px}
@@ -90,8 +89,6 @@ dialog{padding:24px 19px}
 }
 @media(max-width:370px){
 :root{--margin:11px}
-.logo{font-size:19px}
-.logo svg{width:30px}
 .headright{gap:2px}
 .rowname small{display:none}
 .nodeCard{--pad:14px;--gap:14px}

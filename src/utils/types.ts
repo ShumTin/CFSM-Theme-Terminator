@@ -8,7 +8,7 @@ export interface Preferences {
   projection: 'globe' | 'map'
   auto_rotate: boolean
   labels: 'auto' | 'all' | 'off'
-  ping_layout: 'rows' | 'grid'
+  ping_layout: 'auto' | 'rows' | 'grid'
   ping_style: 'blocks' | 'compact' | 'chart'
   ping_probes: string
 }
@@ -92,5 +92,5 @@ export interface Snapshot {
   servers: Server[]
   latestReportUpdates?: Samples[]
   stats: {total:number; online:number; offline:number; globalNetRx?:number; globalNetTx?:number}
-  sysConfig: { show_three_net_details?:boolean; show_price?:boolean; show_expire?:boolean; show_tf?:boolean }
+  sysConfig: { show_three_net_details?:boolean; show_price?:boolean; show_expire?:boolean; show_tf?:boolean; latency_window?: { hours: number; points: number } }
 }

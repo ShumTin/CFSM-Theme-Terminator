@@ -4,6 +4,7 @@ import { useMonitor } from '../composables/useMonitor.js'
 import { useTheme } from '../composables/useTheme.js'
 import { t } from '../utils/language.js'
 import { chosenLanes, laneNames, lanes } from '../utils/metrics.js'
+import { probeLayout } from '../utils/preferences.js'
 import { bindDrag, moveRoute, rowPosition, settleRows, sortableRows } from '../utils/drag'
 
 const { source, rows } = useMonitor()
@@ -18,6 +19,7 @@ const available = computed(() => {
 })
 const selected = computed(() => chosenLanes(available.value, options.ping_probes))
 const ordered = computed(() => [...selected.value, ...available.value.filter(item => !selected.value.includes(item))])
+const layout = computed(() => probeLayout(options.ping_layout, ordered.value.length))
 
 function apply(value) { setOption('ping_probes', value) }
 function pick(selection) {
@@ -55,7 +57,7 @@ function move(from, to) {
 }
 
 function arrow(event, index) {
-  const step = options.ping_layout === 'grid' ? 2 : 1
+  const step = layout.value === 'grid' ? 2 : 1
   const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -step, ArrowDown: step }[event.key]
   if (delta) {
     event.preventDefault()
@@ -78,7 +80,7 @@ const vGrip = { mounted: drag, updated: (el, binding) => { if (binding.value !==
         <button v-for="(name, key) in modes" :key="key" :data-value="key" @click="selectMode(key)">{{ name }}</button>
       </div>
     </div>
-    <div id="routeOptions" ref="list" :data-layout="options.ping_layout">
+    <div id="routeOptions" ref="list" :data-layout="layout">
       <div v-for="(line, index) in ordered" :key="line.id" class="routeOption" :data-key-id="line.id">
         <label><input type="checkbox" :value="line.id" :checked="selected.includes(line)" @change="toggle(line)"><span>{{ line.name }}</span></label>
         <button v-if="selected.includes(line)" v-grip="index" class="grip" :aria-label="t('移动', 'Move') + ' ' + line.name"

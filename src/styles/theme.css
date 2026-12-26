@@ -50,8 +50,8 @@ footer a:hover,.textAction{color:var(--rx)}
 .challenge::backdrop{background:#030913aa;backdrop-filter:blur(8px)}
 .challenge p{font-size:12px;margin:6px 0 14px;color:var(--muted)}
 .challenge [role=alert]{display:flex;justify-content:space-between}
-@media(max-width:650px){.logo{font-size:19px;letter-spacing:-.6px}.logo img{width:30px;height:30px}.headright{gap:4px}.notice{font-size:12px}}
-@media(max-width:400px){.headright{gap:1px}.logo{gap:5px;padding-right:6px;font-size:17px}}
+@media(max-width:650px){.headright{gap:4px}.notice{font-size:12px}}
+@media(max-width:400px){.headright{gap:1px}.logo{padding-right:6px}}
 .states h1{font:400 14px var(--sans);color:var(--muted);gap:8px}
 #hero:has(#overviewMain[hidden]):not(:has(#space)){display:none}
 .summaryNode>span,.cardName>span,.cardMeta>span,.cardMeta>span>span,.gauge small,.pinlabel span,.routeOption label span,.nodeIdentity .rowname span,.clusterItem>span:first-of-type,.instant button span,.pingTask>span,.resourceHead strong,.metricLegend small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}

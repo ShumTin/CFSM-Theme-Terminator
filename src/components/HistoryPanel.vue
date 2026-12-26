@@ -42,7 +42,7 @@ function toggleAll() {
 }
 function focusProbe(id) {
   type.value = 'ping'
-  hidden.value = new Set(lanes.filter(key => key !== id))
+  hidden.value = new Set(id === 'all' ? [] : lanes.filter(key => key !== id))
   nextTick(() => controls.value?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
 }
 watch(() => props.probe, id => { if (id) focusProbe(id) })

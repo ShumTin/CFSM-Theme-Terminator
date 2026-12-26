@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useTheme } from '../composables/useTheme.js'
 import { liveProbes } from '../composables/useServerCardData.js'
 import { t } from '../utils/language.js'
+import { probeLayout } from '../utils/preferences.js'
 import { billing, cycleLabel, money, traffic } from '../utils/usage.js'
 import { capacity, dayCount, delayLabel, delayTone, expireDays, expireText, loadText, localTime, lossLabel, megabytes, osIcon, percent, speed, uptime, volume } from '../utils/format.js'
 import Flag from './Flag.vue'
@@ -59,7 +60,7 @@ const machine = computed(() => {
     </div>
     <div class="nodeSubtitle"><img :src="osIcon(row)" alt="" width="15" height="15">{{ join(row.os, row.arch) }}</div>
   </div>
-  <div id="nodeFacts" class="detailPanel" :data-layout="options.ping_layout">
+  <div id="nodeFacts" class="detailPanel" :data-layout="probeLayout(options.ping_layout, probes.length)">
     <section class="machineInfo">
       <h3><Icon name="Server" />{{ t('机器', 'Machine') }}</h3>
       <dl><div v-for="[name, value] in machine" :key="name" class="fact"><dt>{{ name }}</dt><dd>{{ value || '—' }}</dd></div></dl>

@@ -78,7 +78,7 @@ onBeforeUnmount(() => {
   <header>
     <div class="wrap head">
       <button id="home" class="logo" :aria-label="t('首页', 'Home')" @click="home">
-        <img :src="logo" alt="" width="40" height="38"><span>{{ title }}</span>
+        <img :src="logo" alt="" width="20" height="18"><span>{{ title }}</span>
       </button>
       <div class="headright">
         <a id="adminEntry" class="iconbutton" :href="source.origin + adminPath"

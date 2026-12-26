@@ -93,7 +93,7 @@ defineExpose({ toggle, close })
               <OptionRow field="show_ping" :label="t('显示三网延迟', 'Show latency')" />
               <template v-if="options.show_ping">
                 <OptionRow field="ping_style" :label="t('延迟样式', 'Style')" :items="{ blocks: t('色块', 'Bars'), chart: t('曲线', 'Line'), compact: t('数值', 'Values') }" />
-                <OptionRow field="ping_layout" :label="t('延迟排列', 'Columns')" :items="{ rows: t('单列', 'One'), grid: t('双列', 'Two') }" />
+                <OptionRow field="ping_layout" :label="t('延迟排列', 'Columns')" :items="{ auto: t('自动', 'Auto'), rows: t('单列', 'One'), grid: t('双列', 'Two') }" />
                 <ProbePicker />
                 <OptionRow field="empty_ping_mode" :label="t('无三网卡片', 'No data')" :items="{ auto: t('自动', 'Auto'), compact: t('紧凑', 'Slim'), info: t('补位', 'Info'), placeholder: t('占位', 'Blank') }" />
               </template>
