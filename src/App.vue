@@ -14,6 +14,7 @@ import logo from './assets/sun.svg'
 import Challenge from './components/Challenge.vue'
 import Settings from './components/Settings.vue'
 import SiteNotice from './components/SiteNotice.vue'
+import VisitorCard from './components/VisitorCard.vue'
 import Flag from './components/Flag.vue'
 
 const route = useRoute()
@@ -21,7 +22,7 @@ const router = useRouter()
 const monitor = useMonitor()
 const theme = useTheme()
 const { source, sources, events, active } = monitor
-const { title, color, setOption } = theme
+const { title, color, options, setOption } = theme
 const settings = ref()
 const incidents = ref(false)
 const resources = ref(false)
@@ -128,6 +129,7 @@ onBeforeUnmount(() => {
   <footer class="wrap">
     <a href="https://github.com/huilang-me/CF-Server-Monitor/" :title="source.config?.version" target="_blank" rel="noopener noreferrer">Powered by CF Server Monitor</a>
   </footer>
+  <VisitorCard v-if="target?.page === 'home' && !incidents && source.rows && options.show_visitor" />
   <Settings ref="settings" />
   <Challenge v-if="challenge" :key="challenge.key + challenge.host" :item="challenge" />
   <div id="cardTip" role="tooltip" hidden></div>

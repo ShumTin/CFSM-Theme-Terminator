@@ -5,7 +5,7 @@ import {
   ChevronRight, ChevronsUpDown, CircleAlert, Coins, Cpu, Database, Funnel, Gauge, Globe,
   GripVertical, HardDrive, LayoutGrid, List, ListClock, LocateFixed, LogIn, Map, MemoryStick,
   Minus, Moon, Network, Plus, RotateCcw, Search, Settings2, Sun, Wallet, X,
-  Layers, Waypoints, Server
+  Layers, Waypoints, Server, UserRound, Clock, MapPin, Monitor, Shield, Smartphone
 } from 'lucide'
 
 const icons = {
@@ -13,7 +13,7 @@ const icons = {
   ChevronRight, ChevronsUpDown, CircleAlert, Coins, Cpu, Database, Funnel, Gauge, Globe,
   GripVertical, HardDrive, LayoutGrid, List, ListClock, LocateFixed, LogIn, Map, MemoryStick,
   Minus, Moon, Network, Plus, RotateCcw, Search, Settings2, Sun, Wallet, X,
-  Layers, Waypoints, Server
+  Layers, Waypoints, Server, UserRound, Clock, MapPin, Monitor, Shield, Smartphone
 }
 
 export default {

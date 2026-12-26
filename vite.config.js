@@ -44,7 +44,7 @@ function policy(env) {
     "style-src 'self' 'unsafe-inline' " + assets.join(' '),
     "font-src 'self' " + assets.join(' '),
     "img-src 'self' data: " + [challenge, ...new Set(images)].join(' '),
-    "connect-src 'self' " + [challenge, ...connect, ...sockets].join(' '),
+    "connect-src 'self' " + [challenge, 'https://api.ip.sb', ...connect, ...sockets].join(' '),
     'frame-src ' + challenge
   ].join('; ')
 }

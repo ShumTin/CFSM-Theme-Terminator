@@ -49,7 +49,12 @@ body[data-tab=overview]{min-height:calc(100dvh + var(--statusScroll,0px))}
 #billingStats:has(>[hidden]) .statItem{display:flex;align-items:center;gap:10px}
 #billingStats:has(>[hidden]) .statValue{margin:0 0 0 auto;font-size:18px}
 #billingStats:has(>[hidden]) .statNote{margin-top:0}
-#space:not(.flat) #earth{mask-image:linear-gradient(transparent,#000 5%)}
+/* 地球画布的边缘直接透出页面背景，节点标签和控件不参与渐隐。 */
+#space:not(.flat) #earth{
+  mask-image:linear-gradient(transparent,#000 5%,#000 64%,#000e 72%,#0008 83%,#0002 94%,transparent),
+    radial-gradient(ellipse 50% 118% at 50% 100%,#000 79%,transparent);
+  mask-composite:intersect;
+}
 #overviewMain[hidden]+#space{left:0;right:0}
 body.noGlobe #overviewStage{min-height:0}
 body.noGlobe #overviewMain{width:100%}

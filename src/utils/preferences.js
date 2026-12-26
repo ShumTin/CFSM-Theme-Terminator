@@ -5,7 +5,7 @@ export const defaults = Object.freeze({
   show_summary: true, show_globe: true, show_groups: true, show_toolbar: true,
   show_price: true, show_count: true, show_peak: true, show_month: true,
   show_total: true, show_spend: true, show_value: true, show_expiry: true,
-  show_ping: true, auto_rotate: true,
+  show_ping: true, show_visitor: true, auto_rotate: true,
   theme: 'auto', hero_peak: 'mem', primary_currency: 'CNY', speed_unit: 'Mbps',
   empty_ping_mode: 'auto', projection: 'globe', labels: 'auto', layout: 'cards',
   ping_layout: 'grid', ping_style: 'blocks', ping_probes: ''

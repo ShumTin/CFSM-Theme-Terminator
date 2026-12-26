@@ -12,6 +12,36 @@ a.iconbutton{display:inline-flex;align-items:center;justify-content:center}
 footer.wrap{padding:26px 0 20px;text-align:center;font-size:11px}
 footer a{color:var(--muted);text-decoration:none}
 footer a:hover,.textAction{color:var(--rx)}
+#visitorCard{
+  position:fixed;z-index:6;left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));
+  width:40px;max-height:calc(100dvh - 32px);overflow:auto;border:1px solid color-mix(in srgb,var(--ink) 15%,transparent);border-radius:13px;
+  background:radial-gradient(ellipse at top left,#8094ff16,transparent 72%),color-mix(in srgb,var(--paper,#101925) 80%,transparent);
+  backdrop-filter:blur(20px) saturate(1.25);box-shadow:var(--menuShadow,0 6px 26px #02081142);font-size:12px
+}
+#visitorCard.expanded{width:min(230px,calc(100vw - 24px));border-radius:17px}
+#visitorCard button{width:100%;height:38px;border-radius:12px;color:var(--rx);outline-offset:-3px}
+#visitorCard.expanded button{position:absolute;top:17px;right:9px;width:28px;height:28px;color:var(--muted)}
+#visitorCard.expanded button svg{width:14px}
+#visitorCard button:hover{color:var(--ink);background:var(--hover,#ffffff0d)}
+#visitorInfo{padding:14px 15px 15px;overflow-wrap:anywhere}
+.visitorHead,#visitorInfo li{display:flex;align-items:center;gap:10px}
+.visitorHead{padding-right:24px}
+.visitorHead i{width:34px;height:34px;flex:none;border-radius:50%;color:white;background:linear-gradient(145deg,#aa80f6,#5a9bfa 52%,#2dcfdf);box-shadow:0 3px 12px #548bdf36}
+.visitorHead strong{font-size:14px;color:var(--violet,#b8a8ff)}
+.visitorHead small{display:block;font-size:11px;color:var(--muted)}
+#visitorInfo p{margin:9px 0 8px}
+#visitorInfo ul{display:grid;gap:6px;margin:0;padding:9px 0 0;list-style:none;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+#visitorInfo li{color:color-mix(in srgb,var(--ink) 85%,var(--muted))}
+#visitorInfo li svg{width:13px;height:13px;color:var(--muted)}
+#visitorInfo .visitorIp{font-family:var(--mono)}
+#visitorInfo .visitorIp span{font-size:11.5px;text-wrap:balance}
+#visitorInfo .visitorIp svg{color:var(--rx)}
+@media(min-width:1880px){#visitorCard.expanded{width:min(230px,calc((100% - var(--max))/2 - 24px))}}
+@media(max-width:1150px){
+  #visitorCard:not(.expanded){left:env(safe-area-inset-left);width:min(32px,calc(var(--margin) + 14px));border-left:0;border-radius:0 12px 12px 0}
+  #visitorCard:not(.expanded) button{height:42px;border-radius:inherit}
+}
+@media(prefers-reduced-motion:no-preference){#visitorCard.expanded{transform-origin:bottom left;animation:openMenu .2s var(--settle)}}
 .notice,.emptyState,#bootError{display:flex;align-items:center;justify-content:center;gap:12px;padding:20px 0;color:var(--muted);font-size:13px;flex-wrap:wrap}
 .emptyState{min-height:130px}
 .loader{display:block;width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--rx);animation:spin .9s linear infinite}

@@ -29,10 +29,9 @@ export function country(input) {
 }
 
 const regions = new Map()
-export function regionName(input) {
+export function regionName(input, locale = language.value) {
   const code = country(input)
   if (!code) return t('未知地区', 'Unknown region')
-  const locale = language.value
   if (!regions.has(locale)) regions.set(locale, new Intl.DisplayNames([locale], { type: 'region' }))
   return regions.get(locale).of(code)
 }

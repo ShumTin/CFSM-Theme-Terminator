@@ -79,6 +79,7 @@ defineExpose({ toggle, close })
               <OptionRow field="show_groups" :label="t('显示节点分组', 'Server groups')" />
               <OptionRow field="show_toolbar" :label="t('显示搜索与排序', 'Search and sort')" />
               <OptionRow field="show_price" :label="t('显示节点价格与剩余', 'Pricing and remaining value')" />
+              <OptionRow field="show_visitor" :label="t('显示访客卡片', 'Show visitor card')" />
               <details v-if="options.show_summary" id="statsOptions">
                 <summary>{{ t('总览项目', 'Overview items') }}<span id="statsCount">{{ Object.keys(summary).filter(key => options[key]).length }} / {{ Object.keys(summary).length }}</span></summary>
                 <div><OptionRow v-for="(label, key) in summary" :key="key" :field="key" :label="label" /></div>

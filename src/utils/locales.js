@@ -122,6 +122,7 @@ export const messages = {
   'Dark': ['深色', 'ダーク', 'Gelap', 'Sombre', 'Oscuro'],
   'Light': ['淺色', 'ライト', 'Terang', 'Clair', 'Claro'],
   'Globe and map': ['顯示地球與地圖', '地球儀と地図', 'Globe dan peta', 'Globe et carte', 'Globo y mapa'],
+  'Show visitor card': ['顯示訪客卡片', '訪問者カードを表示', 'Tampilkan kartu pengunjung', 'Afficher la fiche visiteur', 'Mostrar tarjeta de visitante'],
   'Search and sort': ['顯示搜尋與排序', '検索と並べ替え', 'Cari dan urutkan', 'Recherche et tri', 'Búsqueda y orden'],
   'Pricing and remaining value': ['顯示節點價格與剩餘', '料金と残存価値', 'Harga dan nilai tersisa', 'Prix et valeur restante', 'Precio y valor restante'],
   'Overview items': ['總覽項目', '概要の項目', 'Isi ringkasan', 'Éléments du résumé', 'Datos del resumen'],

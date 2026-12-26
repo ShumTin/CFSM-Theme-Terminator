@@ -29,11 +29,6 @@
 [data-theme=light] .summaryLink:hover :is(.summaryNode,svg){color:var(--rx)}
 [data-theme=light] #trafficSum,[data-theme=light] #monthAmounts:not([hidden])+#lifetimeAmounts,[data-theme=light] #billingStats .statNote{color:var(--muted)}
 [data-theme=light] #peakValue.hot,[data-theme=light] .soon{color:var(--slow)}
-[data-theme=light] #space:not(.flat):before{background:linear-gradient(90deg,var(--bg),transparent 14%,transparent 88%,var(--bg))}
-[data-theme=light] #space:not(.flat):after{background:linear-gradient(180deg,transparent 65%,#f3f7fc38 81%,var(--bg))}
-@media(max-width:760px){
-  [data-theme=light] #space:not(.flat):before{background:linear-gradient(180deg,var(--bg),transparent 12%)}
-}
 [data-theme=light] .pin .dot{border-color:white;box-shadow:0 0 0 1.5px var(--tone),0 1px 8px #11364e57}
 [data-theme=light] .pin .dot:after{border-color:#ffffffde;background:#ffffff35;box-shadow:0 0 0 1px color-mix(in srgb,var(--tone) 43%,transparent)}
 [data-theme=light] .pin .leader{background:linear-gradient(90deg,transparent 5px,#fbfdff 7px,#fff9);box-shadow:0 1px 1px #18335266}
