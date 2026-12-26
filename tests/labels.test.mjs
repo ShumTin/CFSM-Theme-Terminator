@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { placeMarkers } from '../src/utils/labels.ts'
-import { defaults, readOptions } from '../src/utils/preferences.js'
+import { defaults, labelMode, readOptions, themeOptions } from '../src/utils/preferences.js'
 
 globalThis.innerWidth = 1280
 globalThis.document = { querySelectorAll: () => [] }
@@ -19,14 +19,39 @@ function marker(key, x, y) {
   return { key, x, y, matches: true, offline: false, pin, classes }
 }
 
-test('默认只显示节点圆点，已保存的标签设置仍生效', () => {
+test('支持悬停时默认隐藏标签，触屏默认自动避让，已选模式优先', () => {
+  const mouse = { canHover: true }
+  const touch = { canHover: false }
+  assert.equal(labelMode(defaults, mouse), 'off')
+  assert.equal(labelMode(defaults, touch), 'auto')
+  for (const labels of ['off', 'auto', 'all']) {
+    const saved = { ...defaults, ...readOptions({ labels }) }
+    assert.equal(labelMode(saved, mouse), labels)
+    assert.equal(labelMode(saved, touch), labels)
+  }
+})
+
+test('调整其他设置不会固定设备的标签模式，重置后重新跟随设备', () => {
+  const raw = { other: { color: 'blue' }, terminator: { custom: 'keep' } }
+  const updated = themeOptions(raw, { ...defaults, layout: 'list' })
+  assert.equal(Object.hasOwn(updated.terminator, 'labels'), false)
+  assert.equal(updated.terminator.layout, 'list')
+  const selected = themeOptions(updated, { labels: 'off' })
+  assert.equal(themeOptions(selected, { theme: 'dark' }).terminator.labels, 'off')
+  const reset = themeOptions(selected, defaults)
+  assert.equal(Object.hasOwn(reset.terminator, 'labels'), false)
+  assert.equal(reset.terminator.custom, 'keep')
+  assert.deepEqual(reset.other, raw.other)
+  assert.equal(selected.terminator.labels, 'off')
+})
+
+test('电脑默认只显示圆点，触屏默认显示独立节点的标签，手动常显也能显示', () => {
   const node = marker('a', 280, 160)
-  placeMarkers(globe, canvas, [node], defaults.labels, '')
+  placeMarkers(globe, canvas, [node], labelMode(defaults, { canHover: true }), '')
   assert.equal(node.pin.hidden, false)
   assert.ok(node.classes.has('quiet'))
-  for (const labels of ['auto', 'all']) {
-    const options = { ...defaults, ...readOptions({ labels }) }
-    placeMarkers(globe, canvas, [node], options.labels, '')
+  for (const labels of [labelMode(defaults, { canHover: false }), 'all']) {
+    placeMarkers(globe, canvas, [node], labels, '')
     assert.ok(!node.classes.has('quiet'))
   }
 })

@@ -1,6 +1,6 @@
-import { computed, inject, reactive, ref, watch, watchEffect } from 'vue'
+import { computed, inject, reactive, ref, toRefs, watch, watchEffect } from 'vue'
 import { isRecord, readLocal, writeLocal } from '../utils/config.js'
-import { defaults, readOptions, themeOptions } from '../utils/preferences.js'
+import { defaults, labelMode, readOptions, themeOptions } from '../utils/preferences.js'
 import { language, languageFor } from '../utils/language.js'
 import { noProbes } from '../utils/metrics.js'
 import { transitionTheme } from '../utils/motion'
@@ -58,9 +58,15 @@ function observeBackground() {
 
 export function createTheme(monitor) {
   const system = matchMedia('(prefers-color-scheme: dark)')
-  const prefersDark = ref(system.matches)
+  const hover = matchMedia('(hover: hover)')
+  const device = reactive({})
   const injected = document.title
-  const options = reactive({ ...defaults })
+  // 设备默认值只参与显示，管理员保存其他选项时不能把它同步给所有设备。
+  const preferences = reactive({ ...defaults })
+  const options = reactive({
+    ...toRefs(preferences),
+    labels: computed(() => labelMode(preferences, device))
+  })
   const showHomePing = computed(() => options.show_ping && options.ping_probes !== noProbes)
   const saved = ref('')
   const site = computed(() => monitor.source.value)
@@ -70,12 +76,17 @@ export function createTheme(monitor) {
     if (options.theme !== 'auto') return options.theme
     const preferred = site.value.config?.preferred_theme
     if (preferred === 'dark' || preferred === 'light') return preferred
-    return prefersDark.value ? 'dark' : 'light'
+    return device.prefersDark ? 'dark' : 'light'
   })
   const storage = origin => 'terminator.preferences:' + origin
   const pending = new Map()
-  function adapt(event) { prefersDark.value = event.matches }
+  function adapt() {
+    device.prefersDark = system.matches
+    device.canHover = hover.matches
+  }
+  adapt()
   system.addEventListener('change', adapt)
+  hover.addEventListener('change', adapt)
   const stopBackground = observeBackground()
   watchEffect(() => {
     language.value = languageFor(site.value.config?.default_language, navigator.language)
@@ -95,7 +106,7 @@ export function createTheme(monitor) {
     const remote = readOptions(isRecord(raw?.terminator) ? raw.terminator : raw)
     const local = site.value.http.loggedIn() ? {} : localOptions(storage(site.value.origin))
     const current = pending.get(site.value)?.latest
-    Object.assign(options, defaults, remote, local, current)
+    Object.assign(preferences, defaults, remote, local, current)
     saved.value = ''
   }, { immediate: true })
 
@@ -122,24 +133,25 @@ export function createTheme(monitor) {
   function change(patch) {
     const target = site.value
     if (!target?.config) return
-    Object.assign(options, readOptions(patch))
+    Object.assign(preferences, patch)
     if (!target.http.loggedIn()) {
       const key = storage(target.origin)
-      const overrides = { ...localOptions(key), ...readOptions(patch) }
+      const overrides = { ...localOptions(key), ...patch }
       saved.value = writeLocal(key, JSON.stringify(overrides)) ? 'local' : 'failed'
       return
     }
     saved.value = 'pending'
     const job = pending.get(target) || {}
     clearTimeout(job.timer)
-    job.latest = { ...options }
+    job.latest = { ...preferences }
     job.timer = setTimeout(() => sync(target), 350)
     pending.set(target, job)
   }
 
   function setOption(key, value) {
-    if (key === 'theme') transitionTheme(() => change({ theme: value }))
-    else change({ [key]: value })
+    const patch = readOptions({ [key]: value })
+    if (key === 'theme') transitionTheme(() => change(patch))
+    else change(patch)
   }
 
   function flush() {
@@ -151,12 +163,13 @@ export function createTheme(monitor) {
     if (target.http.loggedIn()) return change(defaults)
     const raw = target.config?.theme_options
     const remote = readOptions(isRecord(raw?.terminator) ? raw.terminator : raw)
-    Object.assign(options, defaults, remote)
+    Object.assign(preferences, defaults, remote)
     saved.value = writeLocal(storage(target.origin), null) ? 'local' : 'failed'
   }
   function destroy() {
     flush()
     system.removeEventListener('change', adapt)
+    hover.removeEventListener('change', adapt)
     stopBackground()
     window.removeEventListener('pagehide', flush)
   }
