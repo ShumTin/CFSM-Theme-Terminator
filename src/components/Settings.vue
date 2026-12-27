@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useTheme } from '../composables/useTheme.js'
 import { useMonitor } from '../composables/useMonitor.js'
+import { useOutsideClick } from '../composables/useOutsideClick'
 import { unfoldSettings } from '../utils/motion'
 import { t } from '../utils/language.js'
 import OptionRow from './OptionRow.vue'
@@ -47,20 +48,15 @@ async function toggle() {
   position()
   unfoldSettings(dialog.value)
 }
-function away(event) {
-  if (!opened.value || event.target.closest('#panel,#prefs')) return
-  close()
-}
 function escape(event) {
   if (event.key === 'Escape' && opened.value) close()
 }
+useOutsideClick(opened, event => !event.target.closest('#panel,#prefs'), close)
 onMounted(() => {
-  document.addEventListener('click', away, true)
   document.addEventListener('keydown', escape)
   window.addEventListener('resize', position)
 })
 onBeforeUnmount(() => {
-  document.removeEventListener('click', away, true)
   document.removeEventListener('keydown', escape)
   window.removeEventListener('resize', position)
 })

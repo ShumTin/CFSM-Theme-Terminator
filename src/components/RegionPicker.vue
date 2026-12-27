@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { backdropClick } from '../composables/useOutsideClick'
 import { t } from '../utils/language.js'
 import { regions } from '../utils/regions.js'
 import { regionGroups, regionLabel, regionOptions } from '../utils/regionOptions'
@@ -8,6 +9,7 @@ import Flag from './Flag.vue'
 const props = defineProps({ anchor: HTMLElement, cards: Array, selected: Set, count: Number })
 const emit = defineEmits(['close'])
 const dialog = ref()
+const backdrop = backdropClick(dismiss)
 const choices = ref()
 const chips = ref()
 const query = ref('')
@@ -78,7 +80,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <dialog id="regionPicker" ref="dialog" aria-labelledby="regionTitle" @cancel.prevent="dismiss" @click.self="dismiss">
+  <dialog id="regionPicker" ref="dialog" aria-labelledby="regionTitle" @cancel.prevent="dismiss" v-on="backdrop">
     <div class="regionContent" :style="{ '--regionRows': rows }">
       <div class="regionHead">
         <h3 id="regionTitle">{{ t('国家/地区', 'Country/region') }}</h3>

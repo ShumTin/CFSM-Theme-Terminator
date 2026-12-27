@@ -2,6 +2,7 @@
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, shallowReactive, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTheme } from '../composables/useTheme.js'
+import { backdropClick } from '../composables/useOutsideClick'
 import { Planet, initial } from '../utils/earth'
 import { afterPageIdle } from '../utils/idle'
 import { markerPoints, placeMarkers } from '../utils/labels'
@@ -26,6 +27,7 @@ const pins = ref()
 const links = shallowRef([])
 const hub = shallowRef()
 const picker = ref()
+const backdrop = backdropClick(() => picker.value.close())
 const back = ref()
 const region = shallowRef()
 const zooming = ref(false)
@@ -594,7 +596,7 @@ defineExpose({ locate })
       <button id="out" :aria-label="t('缩小', 'Zoom out')" @click="zoom(-0.2)"><Icon name="Minus" /></button>
     </div>
     <span v-if="failed && options.projection === 'globe'" class="textureError" role="alert">{{ t('地球贴图加载失败', 'Globe texture failed to load') }}</span>
-    <dialog ref="picker" class="challenge clusterPicker" aria-labelledby="clusterTitle" @close="rest()" @click.self="picker.close()">
+    <dialog ref="picker" class="challenge clusterPicker" aria-labelledby="clusterTitle" @close="rest()" v-on="backdrop">
       <div>
         <button class="close iconbutton" :aria-label="t('关闭', 'Close')" @click="picker.close()"><Icon name="X" /></button>
         <h3 id="clusterTitle">{{ t('选择节点', 'Choose server') }} · {{ selected.length }}</h3>

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 import { useTheme } from '../composables/useTheme.js'
+import { useOutsideClick } from '../composables/useOutsideClick'
 import { t } from '../utils/language.js'
 import { includesStatus, matchesRegion, matchesScope, sortNames } from '../utils/filters.js'
 import { regionLabel } from '../utils/regionOptions'
@@ -67,8 +68,12 @@ async function showSort() {
   box.querySelector('[aria-checked=true]')?.focus({ preventScroll: true })
 }
 function outside(event) {
-  if (menu.value === 'region' && !event.target.closest('#regionButton,#regionPicker')) close()
-  if (menu.value === 'sort' && !event.target.closest('#cardSort,#sortMenu')) close()
+  if (menu.value === 'region') return !event.target.closest('#regionButton,#regionPicker')
+  if (menu.value === 'sort') return !event.target.closest('#cardSort,#sortMenu')
+  return false
+}
+function focusChanged(event) {
+  if (outside(event)) close()
 }
 function viewportChanged(event) {
   if (!menu.value) return
@@ -106,17 +111,16 @@ function stop() {
   close()
   window.removeEventListener('scroll', viewportChanged)
   window.removeEventListener('resize', viewportChanged)
-  document.removeEventListener('click', outside, true)
-  document.removeEventListener('focusin', outside)
+  document.removeEventListener('focusin', focusChanged)
   document.removeEventListener('keydown', shortcut)
 }
 function start() {
   window.addEventListener('scroll', viewportChanged)
   window.addEventListener('resize', viewportChanged)
-  document.addEventListener('click', outside, true)
-  document.addEventListener('focusin', outside)
+  document.addEventListener('focusin', focusChanged)
   document.addEventListener('keydown', shortcut)
 }
+useOutsideClick(menu, outside, close)
 // 工具栏在节点数据返回后才挂载，可能晚于首页首次激活。
 onMounted(start)
 onActivated(start)

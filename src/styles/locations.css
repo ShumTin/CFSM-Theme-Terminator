@@ -41,8 +41,44 @@ body:has(#locationEditor[open]){overflow:hidden}
 .locationField select,.locationCoords input{width:100%;padding-inline:11px;outline:none;font:500 13px var(--sans);min-width:0}
 .locationField select{appearance:none;padding-right:32px;text-overflow:ellipsis}
 .locationField svg{position:absolute;right:10px;pointer-events:none}
+/* 让浏览器继续处理键盘选择和弹出方向，展开列表沿用位置编辑器的配色。 */
+@supports (appearance:base-select) and selector(::picker(select)){
+  .locationField select,.locationField select::picker(select){appearance:base-select}
+  .locationField select{display:flex;align-items:center;-webkit-tap-highlight-color:transparent}
+  .locationField select>button{display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+  .locationField select::picker-icon{display:none}
+  .locationField select:open+svg{rotate:180deg;color:var(--blue)}
+  .locationField select::picker(select){
+    width:anchor-size(width);max-width:calc(100vw - 24px);max-height:min(292px,45dvh);scroll-padding-block:5px;
+    margin-block:6px;padding:5px;border:1px solid var(--border);border-radius:12px;
+    background:var(--sheet);color:var(--ink);box-shadow:var(--menuShadow,0 12px 36px #02081180);
+    overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--border) transparent
+  }
+  .locationField option{
+    min-height:35px;padding:6px 10px;gap:8px;border-radius:7px;background:transparent;
+    color:var(--ink);font:500 13px/1.45 var(--sans);white-space:normal;overflow-wrap:anywhere;cursor:pointer
+  }
+  .locationField option::checkmark{order:1;margin-left:auto;color:var(--blue)}
+  /* 未选地区时保留占位项，WebKit 才能将键盘焦点移入列表。 */
+  .locationField option:disabled:not(:checked){display:none}
+  .locationField option:disabled{color:var(--muted);cursor:default}
+  .locationField option:disabled::checkmark{visibility:hidden}
+  .locationField option:enabled:hover{background:var(--over)}
+  .locationField option:enabled:checked{background:var(--tint);color:var(--blue);font-weight:650}
+  .locationField option:focus-visible{outline:1px solid var(--blue);outline-offset:-2px}
+  .locationField option:checked:focus-visible{outline:none}
+  @media(prefers-reduced-motion:no-preference){
+    .locationField svg{transition:rotate .15s var(--settle)}
+    .locationField select:open::picker(select){animation:openMenu .15s var(--settle);transform-origin:top}
+  }
+  @media(max-width:580px){
+    .locationField select::picker(select){width:min(250px,calc(100vw - 52px))}
+    #locationCountry::picker(select){position-area:bottom span-left}
+    .locationField option{min-height:40px}
+  }
+}
 .locationCoords input{font:400 13px var(--mono)}
-.locationField select:focus,.locationCoords input:focus,.cityBox:focus-within{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 13%,transparent)}
+.locationField select:is(:focus,:open),.locationCoords input:focus,.cityBox:focus-within{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 13%,transparent)}
 .locationCoords input[aria-invalid=true]{border-color:var(--down)}
 .locationGuide,.locationBody [role=alert]{font-size:12px;color:var(--muted);margin-top:-5px}
 .locationBody [role=alert]{color:var(--down)}

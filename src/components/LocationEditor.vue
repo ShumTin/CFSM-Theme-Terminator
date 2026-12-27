@@ -1,8 +1,9 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useMonitor } from '../composables/useMonitor.js'
 import { useTheme } from '../composables/useTheme.js'
 import { rowLocation } from '../composables/useLocations.js'
+import { backdropClick } from '../composables/useOutsideClick'
 import { regionName } from '../utils/format.js'
 import { language, t } from '../utils/language.js'
 import { InvalidLocations, manualPoint, savePoint, searchCities } from '../utils/locations'
@@ -16,6 +17,7 @@ const { color, locations } = useTheme()
 const { editing, canEdit, choices, overrideFor } = locations
 const { sources, loadPrimaryRows } = useMonitor()
 const dialog = ref()
+const backdrop = backdropClick(dismiss)
 const results = ref()
 const validationMessage = ref()
 const key = ref(editing.value)
@@ -32,12 +34,14 @@ const typing = ref(false)
 const saving = ref(false)
 const error = ref('')
 const listError = ref(false)
+const regionPlaceholder = computed(() => t('请选择地区', 'Select a region'))
 const countries = computed(() => {
   const collator = new Intl.Collator(language.value)
   return Object.keys(regions).map(code => {
     const name = regionLabel(code)
     return { code, name: name === code ? regionName(code) : name }
   }).sort((a, b) => compareRegionPriority(a.code, b.code) || collator.compare(a.name, b.name))
+    .map(item => ({ value: item.code, label: item.code + ' · ' + item.name }))
 })
 const nodes = computed(() => {
   const names = new Set()
@@ -48,7 +52,8 @@ const nodes = computed(() => {
   }
   return choices.value.map(item => {
     const suffix = repeated.has(item.name) ? ' · ' + (sources.length > 1 ? item.key : item.id) : ''
-    return { key: item.key, label: item.name + suffix }
+    const marker = changes.value.has(item.key) ? '• ' : ''
+    return { value: item.key, label: marker + item.name + suffix }
   })
 })
 const cities = computed(() => searchCities(code.value, query.value))
@@ -71,6 +76,12 @@ const frame = computed(() => {
   return mapFrame(600, 176, 600, point ? { ...point, points: [point], progress: 1 } : undefined)
 })
 
+// 浏览器只在选项切换时复制内容，直接复用列表标签才能同步待保存标记。
+function SelectValue({ options, value, placeholder }) {
+  if (!('HTMLSelectedContentElement' in window)) return
+  const label = options.find(item => item.value === value)?.label ?? placeholder
+  return h('button', { type: 'button' }, label)
+}
 function cityName(point) {
   return language.value.startsWith('zh') && point.zh || point.city
 }
@@ -181,7 +192,7 @@ onBeforeUnmount(() => {
 
 <template>
   <dialog id="locationEditor" ref="dialog" aria-labelledby="locationTitle" aria-describedby="locationHint"
-          @cancel.prevent="dismiss" @click.self="dismiss">
+          @cancel.prevent="dismiss" v-on="backdrop">
     <form class="locationBox" @submit.prevent="save">
       <div class="locationHead">
         <i><Icon name="MapPin" /></i>
@@ -197,7 +208,8 @@ onBeforeUnmount(() => {
             <span>{{ t('节点', 'Server') }}</span>
             <span class="locationField">
               <select id="locationNode" :value="key" @change="selectNode">
-                <option v-for="node in nodes" :key="node.key" :value="node.key">{{ changes.has(node.key) ? '• ' : '' }}{{ node.label }}</option>
+                <SelectValue :options="nodes" :value="key" />
+                <option v-for="node in nodes" :key="node.value" :value="node.value">{{ node.label }}</option>
               </select>
               <Icon name="ChevronDown" />
             </span>
@@ -206,8 +218,9 @@ onBeforeUnmount(() => {
             <span>{{ t('国家/地区', 'Country/region') }}</span>
             <span class="locationField">
               <select id="locationCountry" v-model="code" @change="changeRegion">
-                <option disabled value="">{{ t('请选择地区', 'Select a region') }}</option>
-                <option v-for="item in countries" :key="item.code" :value="item.code">{{ item.code }} · {{ item.name }}</option>
+                <SelectValue :options="countries" :value="code" :placeholder="regionPlaceholder" />
+                <option disabled value="">{{ regionPlaceholder }}</option>
+                <option v-for="item in countries" :key="item.value" :value="item.value">{{ item.label }}</option>
               </select>
               <Icon name="ChevronDown" />
             </span>
@@ -225,7 +238,7 @@ onBeforeUnmount(() => {
               <span>{{ mode }}</span>
             </div>
           </template>
-          <span v-else class="locationEmpty">{{ invalid ? t('请检查坐标', 'Check coordinates') : t('请选择地区', 'Select a region') }}</span>
+          <span v-else class="locationEmpty">{{ invalid ? t('请检查坐标', 'Check coordinates') : regionPlaceholder }}</span>
         </div>
         <div class="cityBox">
           <label class="citySearch">
@@ -239,7 +252,7 @@ onBeforeUnmount(() => {
               <span>{{ cityName(city) }}<small v-if="cityName(city) !== city.city">{{ city.city }}</small></span>
               <b>{{ city.lat.toFixed(4) }}, {{ city.lon.toFixed(4) }}</b><Icon name="Check" />
             </button>
-            <p v-if="!cities.length">{{ code ? t('未找到城市，可直接输入坐标', 'No matches. Enter coordinates below.') : t('请选择地区', 'Select a region') }}</p>
+            <p v-if="!cities.length">{{ code ? t('未找到城市，可直接输入坐标', 'No matches. Enter coordinates below.') : regionPlaceholder }}</p>
           </div>
         </div>
         <div class="locationCoords" @keydown.enter.prevent="useCoordinates">

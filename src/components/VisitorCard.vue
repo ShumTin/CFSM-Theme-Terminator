@@ -1,10 +1,12 @@
 <script setup>
 import { computed, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
+import { backdropClick } from '../composables/useOutsideClick'
 import { regionName } from '../utils/format.js'
 import { browserName, systemName, visitorNetwork } from '../utils/visitor'
 
 const trigger = ref()
 const details = ref()
+const backdrop = backdropClick(close)
 const expanded = ref(false)
 const network = ref()
 const browser = browserName(navigator.userAgent)
@@ -87,7 +89,7 @@ onBeforeUnmount(() => {
     </button>
     <Teleport to="body">
       <dialog id="visitorInfo" ref="details" lang="en" aria-labelledby="visitorTitle"
-              @cancel.prevent="close" @click.self="close" @keydown.stop @keydown.esc.prevent="close">
+              @cancel.prevent="close" v-on="backdrop" @keydown.stop @keydown.esc.prevent="close">
         <div class="visitorBody">
           <div class="visitorHead">
             <div>
