@@ -21,7 +21,7 @@ const selected = computed(() => chosenLanes(available.value, options.ping_probes
 const ordered = computed(() => [...selected.value, ...available.value.filter(item => !selected.value.includes(item))])
 const layout = computed(() => probeLayout(options.ping_layout, ordered.value.length))
 
-function apply(value) { setOption('ping_probes', value) }
+function apply(value) { setOption('ping_probes', value, false) }
 function pick(selection) {
   if (!selection.length) return noProbes
   const result = selection.map(line => line.id)

@@ -96,9 +96,14 @@ defineExpose({ focusProbe })
         <button v-if="type === 'ping' && lines.length" id="toggleProbes" @click="toggleAll">{{ selected.length ? t('隐藏全部', 'Hide all') : t('显示全部', 'Show all') }}</button>
       </div>
     </div>
-    <div v-if="historyError" class="notice" role="alert">{{ t('历史数据加载失败', 'Could not load history') }}</div>
-    <div v-else-if="historyLoading" class="emptyState"><i class="loader"></i></div>
-    <div v-else-if="!points.length" class="emptyState">{{ t('此时段暂无采样', 'No samples in this range') }}</div>
+    <div v-if="historyError" class="notice" role="alert">
+      {{ t('历史数据加载失败', 'Could not load history') }}
+      <button class="textAction" @click="selectHours(hours)">{{ t('重试', 'Retry') }}</button>
+    </div>
+    <template v-if="!points.length">
+      <div v-if="historyLoading" class="emptyState"><i class="loader"></i></div>
+      <div v-else-if="!historyError" class="emptyState">{{ t('此时段暂无采样', 'No samples in this range') }}</div>
+    </template>
     <div v-else-if="type === 'resource'" class="resourceGrid">
       <article v-for="spec in charts" :key="spec.key" class="resourceCard" :data-resource="spec.key" :style="{ '--series': spec.lines[0].color }">
         <div class="resourceHead"><h4><Icon :name="spec.icon" />{{ spec.title }}</h4><strong>{{ spec.value }}</strong></div>

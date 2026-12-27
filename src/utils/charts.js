@@ -4,7 +4,7 @@ import { capacity, decimal, delayLabel, loadValues, loadText, percent, ratio, sp
 
 const colors = ['#61baff', '#ff9b67', '#40c9a6', '#ab8aff', '#e8b44f', '#ef81ab', '#53c6d5', '#81b759']
 const dayColors = ['#2872cc', '#d36129', '#07896e', '#7451db', '#bd850b', '#d44479', '#21849c', '#597e22']
-export const palette = theme => theme === 'light' ? dayColors : colors
+const palette = theme => theme === 'light' ? dayColors : colors
 
 function line(points, label, color, read) {
   const values = []
@@ -52,7 +52,7 @@ export function resources(row, points, unit, theme) {
     const group = types.slice(0, 2).some(([key]) => io[key] != null) ? types.slice(0, 2)
       : types.slice(2, 4).some(([key]) => io[key] != null) ? types.slice(2, 4)
         : [io.util != null ? types[4] : types[5]]
-    add('io', t('磁盘 I/O', 'Disk I/O'), 'Database', group.map(([key, , , format]) => format(io[key])).join(' / '), '',
+    add('io', t('磁盘 I/O', 'Disk I/O'), 'Database', group.map(([key, , , format]) => format(row.disk?.[key])).join(' / '), '',
       group[0][3], group.map(([key, label, color]) => line(points, label, color, p => p.disk?.[key])))
   }
   add('connections', t('连接数', 'Connections'), 'Waypoints', 'TCP ' + (row.tcp_conn ?? '—') + ' / UDP ' + (row.udp_conn ?? '—'), '', decimal, [

@@ -8,7 +8,7 @@ export class ApiError extends Error {
 }
 
 let redirecting = false
-export function enterAdmin(origin) {
+function enterAdmin(origin) {
   if (redirecting) return
   redirecting = true
   location.replace(new URL(adminPath, origin).href)
@@ -41,8 +41,11 @@ export function createHttp(origin, index, challenge) {
       ...init, headers, credentials: 'same-origin', redirect: 'error', cache: 'no-store'
     })
     if (response.status === 401) {
-      writeLocal(jwtKey, null)
-      enterAdmin(origin)
+      // 保存失败时保留草稿，允许在面板里重试。
+      if (path !== '/api/theme_options') {
+        writeLocal(jwtKey, null)
+        enterAdmin(origin)
+      }
       throw new ApiError(401, 'loginRequired')
     }
     if (response.status === 403) {
@@ -73,7 +76,10 @@ export function createHttp(origin, index, challenge) {
   }
 
   function settings() {
-    return configPromise ??= init()
+    return configPromise ??= init().catch(error => {
+      configPromise = undefined
+      throw error
+    })
   }
 
   // 只有首次挑战或原凭证失效允许兑换一次，兑换结果不触发配置重载。

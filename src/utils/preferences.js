@@ -6,7 +6,8 @@ export const defaults = Object.freeze({
   show_price: true, show_count: true, show_peak: true, show_month: true,
   show_total: true, show_spend: true, show_value: true, show_expiry: true,
   show_ping: true, show_visitor: true, auto_rotate: true,
-  theme: 'auto', hero_peak: 'mem', primary_currency: 'CNY', speed_unit: 'Mbps',
+  theme: 'auto', slogan: '身在工位心在天，鸡鸡替我亮人间。',
+  hero_peak: 'mem', primary_currency: 'CNY', speed_unit: 'Mbps',
   projection: 'globe', labels: null, layout: 'cards',
   ping_layout: 'auto', ping_style: 'blocks', ping_probes: ''
 })
@@ -27,13 +28,16 @@ export function probeLayout(layout, count) {
   return count <= 3 ? 'rows' : 'grid'
 }
 
-export function readOptions(input) {
+export function readOptions(input, allowAdmin = true) {
   const options = {}
   if (!isRecord(input)) return options
   for (const [key, fallback] of Object.entries(defaults)) {
     const value = input[key]
     if (typeof fallback === 'boolean' && typeof value === 'boolean') options[key] = value
     if (available[key]?.includes(value)) options[key] = value
+  }
+  if (allowAdmin && typeof input.slogan === 'string') {
+    options.slogan = input.slogan.replace(/[\r\n]+/g, ' ').slice(0, 120)
   }
   const probes = input.ping_probes
   if (probes === noProbes) options.ping_probes = noProbes
@@ -54,6 +58,7 @@ export function themeOptions(raw, changed) {
     }
   }
   const terminator = { ...previous, ...readOptions(changed) }
+  if (typeof terminator.slogan === 'string') terminator.slogan = terminator.slogan.trim()
   // 重置时移除站点指定的模式，让每台设备重新使用自己的默认值。
   if (changed?.labels === null) delete terminator.labels
   return { ...original, terminator }
@@ -64,19 +69,17 @@ export function siteOptions(config) {
   return isRecord(raw?.terminator) ? raw.terminator : raw
 }
 
-// 接口整份替换主题配置，自动同步与手动保存必须在上一笔完成后合并最新内容。
+// 接口整份替换配置，跨标签页串行读改写。没有 Web Locks 时沿用页内队列。
 export function createThemeWriter() {
   const pending = new WeakMap()
   return function write(target, merge) {
-    const previous = pending.get(target) ?? Promise.resolve()
-    const task = previous.then(async () => {
-      const body = merge(target.config.theme_options)
-      const result = await target.api.save(body)
-      const accepted = result.theme_options ?? body
+    async function save() {
+      const accepted = await target.api.save(merge)
       if (!isRecord(accepted?.terminator)) throw new Error('主题设置响应无效')
       target.config.theme_options = accepted
-      return accepted
-    })
+    }
+    if (navigator.locks) return navigator.locks.request('terminator:' + target.origin, save)
+    const task = (pending.get(target) ?? Promise.resolve()).then(save)
     pending.set(target, task.catch(() => {}))
     return task
   }

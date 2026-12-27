@@ -31,7 +31,6 @@ summary{cursor:pointer}
 .pinlabel{height:23px;padding:0 6px;gap:5px}
 .rowname small{display:none}
 .metric small{font-size:10px}
-.record{gap:15px}
 }
 @media(max-width:760px){
 :root{--margin:20px}
@@ -60,11 +59,6 @@ h2{font-size:17px}
 .rowname small{display:inline;font-size:10px;margin:0}
 .flag{width:20px;height:14px}
 .metric{font-size:11px}
-.record{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;padding:16px}
-.record .rowname,.record .info,.record .tag{width:auto}
-.record .jump{grid-area:1/3;justify-content:flex-end}
-.record time{grid-column:1/3;font-size:11px}
-.record .info{text-align:right;font-size:11px}
 dialog{padding:24px 19px}
 }
 @media(max-width:625px){
@@ -75,16 +69,10 @@ dialog{padding:24px 19px}
 }
 @media(max-width:435px){
 :root{--margin:16px}
-#inside:has(#routeOptions) .line{margin:11px 0;gap:5px;font-size:13px}
-#inside:has(#routeOptions) hr{margin:15px 0}
-.pingFormats{margin:10px 0 13px}
-.pingFormats label{gap:4px;font-size:12px}
 .routeModes button{padding:4px 9px}
 #routeOptions .routeOption label{padding:9px 0 9px 7px;font-size:12px;gap:6px}
-#inside #routeOptions input{width:14px;height:14px}
 .grip{padding:0 5px;gap:1px}
 #space .modes{left:var(--margin)}
-.record .rowname small{display:none}
 }
 @media(max-width:370px){
 :root{--margin:11px}

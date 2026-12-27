@@ -1,6 +1,6 @@
 import { country } from './format.js'
 
-export interface VisitorNetwork {
+interface VisitorNetwork {
   ip: string
   region: string
   city?: string

@@ -1,6 +1,6 @@
 import type { Lane, Measurement } from './types'
 
-export interface ProbeLine {
+interface ProbeLine {
   id: Lane
   name: string
   ping: Measurement

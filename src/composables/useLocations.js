@@ -45,7 +45,8 @@ export function createLocations(monitor, write) {
     if (!canEdit.value) throw new Error('无权修改节点位置')
     await write(primary, raw => {
       const next = themeOptions(raw)
-      next.terminator.custom_coordinates = updateLocations(storedPositions(primary.config), overrides.value, choices.value, changes)
+      const positions = storedPositions({ theme_options: raw })
+      next.terminator.custom_coordinates = updateLocations(positions, overrides.value, choices.value, changes)
       return next
     })
     for (const [key, change] of changes) {

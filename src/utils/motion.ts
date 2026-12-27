@@ -2,12 +2,6 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const settle='cubic-bezier(.16,1,.3,1)'
 let active:ViewTransition|undefined
 
-// 事件页不截取含地球的全屏快照，以免隐藏画布后重复合成。
-export function revealRoute(){
-  if(reduced.matches||document.hidden)return
-  document.querySelector('main')?.animate([{opacity:.4,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:270,easing:settle})
-}
-
 // 由浏览器保留旧画面。切换期间再次操作时，只清理本次过渡的状态。
 export function transitionTheme(update:()=>void){
   if(reduced.matches||document.hidden)return update()
@@ -60,7 +54,7 @@ export function reveal(panel:HTMLElement){
 
 export function unfoldSettings(root:HTMLElement){
   if(reduced.matches)return
-  const rows=root.querySelectorAll('.prefScroll section>h3,.prefLine,section>.prefToggle,#statsOptions,.routeHeading,#routeOptions')
+  const rows=root.querySelectorAll('.prefScroll section>h3,.prefLine,.prefSlogan,section>.prefToggle,#statsOptions,.routeHeading,#routeOptions')
   let delay=40
   const visible=Array.from(rows).filter(row=>row.getClientRects().length)
   for(const row of visible){

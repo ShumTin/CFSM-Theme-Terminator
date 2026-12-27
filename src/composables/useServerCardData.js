@@ -19,7 +19,7 @@ export function liveProbes(row) {
   })).filter(line => line.ping !== false || line.loss !== false)
 }
 
-export function makeCard(row, selection, override) {
+function makeCard(row, selection, override) {
   const names = namedLanes(row)
   const lines = chosenLanes(row.windows || [], selection).map(line => {
     const point = line.points.at(-1)

@@ -248,7 +248,7 @@ function move(event) {
   if (!drag || drag.id !== event.pointerId) return
   const dx = event.clientX - drag.x
   const dy = event.clientY - drag.y
-  if (event.pointerType === 'touch' && document.querySelector('#panel[open]') && Math.abs(dy) > Math.abs(dx)) return
+  if (event.pointerType === 'touch' && document.querySelector('.headPanel') && Math.abs(dy) > Math.abs(dx)) return
   if (!dx && !dy && !drag.moved) return
   drag.moved = true
   const scale = 115 / (stage.value.clientHeight * planet.camera.zoom)

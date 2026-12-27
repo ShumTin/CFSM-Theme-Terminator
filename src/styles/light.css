@@ -4,7 +4,6 @@
   color-scheme:light;
   --bg:#f3f7fc;--ink:#152942;--muted:#4c617a;--faint:#5d7189;--line:#dce5f0;
   --accent:#295fa1;--rx:#1469b8;--tx:#b34d1b;--ok:#007765;--slow:#955800;--down:#bd3049;
-  --violet:#7640c2;--indigo:#4457be;--rose:#bd326b;--cyan:#00748d;--gold:#8e6500;--lime:#497827;
   --paper:#fff;--soft:#ebf1f8;--hover:#eef5fc;--selected:#deebfb;--edge:#cedbeb;--action:#244e83;
   --panelShadow:0 2px 4px #21375404,0 7px 22px #21375408;
   --menuShadow:0 3px 8px #1a3d600a,0 15px 42px #1a3d601c
@@ -12,7 +11,15 @@
 :where([data-theme=light]) button:hover{color:var(--ink)}
 [data-theme=light] .iconbutton{color:var(--muted)}
 [data-theme=light] .iconbutton:hover,[data-theme=light] #tools button:hover{background:var(--selected);color:var(--action)}
-[data-theme=light] #eventLog[aria-expanded=true],[data-theme=light] body:has(#panel[open] #settingsRoot) #prefs{color:var(--action);background:var(--selected)}
+[data-theme=light] .headright .iconbutton[aria-expanded=true]{color:var(--action);background:#d2e4fa}
+[data-theme=light] .sloganText{background:radial-gradient(ellipse at 50% 50%,#dceafb80,transparent 78%)}
+[data-theme=light] .sloganText span{
+  background:linear-gradient(95deg,#9a4417 0%,#1a3a63 36%,#163356 68%,#1f63ab 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 1px 6px #295fa116)
+}
+[data-theme=light] .sloganLine{background:linear-gradient(90deg,transparent,#295fa12e 55%,#b34d1b66)}
+[data-theme=light] .sloganLine::after{background:#b34d1b;box-shadow:0 0 6px #b34d1b40}
 [data-theme=light] .flag{box-shadow:0 0 0 1px #294c7612}
 [data-theme=light] .dot{box-shadow:none}
 [data-theme=light] .ok .dot{background:#059f86}
@@ -78,8 +85,8 @@
 [data-theme=light] .nodeCard{border-color:var(--line);background:radial-gradient(ellipse at 95% -28%,#d8f0f57a,transparent 58%),var(--paper);box-shadow:var(--panelShadow)}
 [data-theme=light] .nodeCard.down{background:linear-gradient(158deg,#fff7f8,white 66%);border-color:#efd6de}
 [data-theme=light] .nodeCard:is(:hover,:focus-within){border-color:color-mix(in srgb,var(--tone) 36%,var(--line));box-shadow:0 6px 20px #1c486615}
-[data-theme=light] :is(.cardName small,.cardMeta,.cardMeta svg,.gauge small,.resetDays,.traffic .sum,.traffic .metric small,.traffic .sum svg,.locateCard,.missing,.emptyProbes){color:var(--faint)}
-[data-theme=light] :is(.gauge,.probeHead,.rowExpiry,.record time){color:var(--muted)}
+[data-theme=light] :is(.cardMeta,.cardMeta svg,.gauge small,.resetDays,.traffic .sum,.traffic .sum svg,.locateCard,.missing,.emptyProbes){color:var(--faint)}
+[data-theme=light] :is(.gauge,.probeHead,.rowExpiry){color:var(--muted)}
 [data-theme=light] :is(.gauge strong,.traffic .metric,.rowname,.rowMeter strong){color:var(--ink)}
 [data-theme=light] .cardStatus .tag{background:color-mix(in srgb,var(--tone) 6%,white);border-color:color-mix(in srgb,var(--tone) 16%,white)}
 [data-theme=light] .gauge i,[data-theme=light] .down .gauge:not(:last-child) i,[data-theme=light] .rowMeter i{background:#e7eef6}
@@ -101,20 +108,19 @@
 [data-theme=light] .strip .mid{--shade:#cd8323}
 [data-theme=light] .strip .high{--shade:#dc425b}
 [data-theme=light] .strip i.timeout b{background:repeating-linear-gradient(135deg,#d23352 0 2px,#ffadc1 2px 4px)}
-[data-theme=light] .gridbox,[data-theme=light] #tablePanel,[data-theme=light] #events{background:var(--paper);border-color:var(--line);box-shadow:var(--panelShadow)}
+[data-theme=light] .gridbox,[data-theme=light] #tablePanel{background:var(--paper);border-color:var(--line);box-shadow:var(--panelShadow)}
 [data-theme=light] #tablePanel table{color:#243d56}
 [data-theme=light] #tablePanel thead{background:#e9f0f8}
 [data-theme=light] #tablePanel th,[data-theme=light] :is(.rowCPU,.rowMemory,.rowDisk,.rowTraffic):before{color:var(--muted)}
 [data-theme=light] #tablePanel th:not([aria-sort]) svg{color:var(--faint)}
 [data-theme=light] #tablePanel tbody tr{border-color:var(--line)}
-[data-theme=light] #tablePanel tbody tr:is(:hover,:focus-within),[data-theme=light] .record:hover{background:var(--hover)}
+[data-theme=light] #tablePanel tbody tr:is(:hover,:focus-within){background:var(--hover)}
 [data-theme=light] #tablePanel tbody tr[data-health-state=down]{background:#fff6f7}
 [data-theme=light] #tablePanel tbody tr[data-health-state=down]:hover{background:#ffedef}
 [data-theme=light] #tablePanel small,[data-theme=light] .lineNames,[data-theme=light] .readings i{color:var(--faint)}
 [data-theme=light] .pingCell:hover .lineNames{color:var(--ink)}
 [data-theme=light] .readings .extraProbes{color:var(--muted);background:var(--soft)}
 [data-theme=light] .nearExpiry{color:var(--slow)}
-[data-theme=light] #records{--accent:#345b85}
 
 /* 详情和历史曲线 */
 [data-theme=light] body[data-tab=detail] main{background:radial-gradient(ellipse 56% 320px at 75% 2%,#dceafb88,transparent 92%)}
@@ -135,20 +141,15 @@
 [data-theme=light] .plotMeta span{border-color:var(--line);background:var(--paper)}
 @media(max-width:649px){[data-theme=light] .plotMeta span{background:none}}
 [data-theme=light] .plotMeta b,[data-theme=light] .plotActions button{color:#324b66}
-[data-theme=light] .plotActions :is(#toggleProbes,#detailRefresh){background:var(--paper);color:#344e6e;border-color:var(--edge)}
-[data-theme=light] .plotActions :is(#toggleProbes,#detailRefresh):hover{color:var(--action);background:var(--hover);border-color:#a2bcd8}
-[data-theme=light] .plotActions #detailRefresh.refreshing{color:var(--ok)}
+[data-theme=light] .plotActions #toggleProbes{background:var(--paper);color:#344e6e;border-color:var(--edge)}
+[data-theme=light] .plotActions #toggleProbes:hover{color:var(--action);background:var(--hover);border-color:#a2bcd8}
 [data-theme=light] .plotActions [role=switch] i{background:#bbcadd}
 [data-theme=light] .plotActions [aria-checked=true] i{background:#416faa}
 [data-theme=light] .plotActions [role=switch] i:after{background:white;box-shadow:0 1px 3px #22395533}
 [data-theme=light] .resourceCard{border-color:var(--line);background:white;box-shadow:0 2px 7px #1b456306}
 [data-theme=light] .resourceCard:is(:hover,:focus-within){border-color:#b4c7df}
 [data-theme=light] .resourceHead :is(h4,strong){color:var(--ink)}
-[data-theme=light] :is(.metricLegend,.plotX,.plotY,.plotEmpty){color:var(--muted)}
-[data-theme=light] .graphPad{background:linear-gradient(#e5edf6,#e5edf6) center/100% 1px no-repeat;border-color:var(--line)}
-[data-theme=light] .gridMid{border-color:#7795b41f}
-[data-theme=light] .graphCursor{border-color:#4766889c}
-[data-theme=light] .graphCursor b{border-color:white;box-shadow:0 0 4px #29486640}
+[data-theme=light] :is(.metricLegend,.plotEmpty){color:var(--muted)}
 [data-theme=light] .pingTask{border-color:var(--line);background:white;color:var(--ink)}
 [data-theme=light] .pingTask:hover{border-color:#a2b9d3}
 [data-theme=light] .pingTask[aria-pressed=false]{opacity:1;background:var(--soft);color:var(--muted)}
@@ -166,9 +167,9 @@
 [data-theme=light] #cardTip.sampleTip:after{background:white;border-color:var(--edge)}
 [data-theme=light] #plotTip time{color:var(--muted)}
 [data-theme=light] #plotTip b{color:var(--ink)}
-[data-theme=light] dialog,[data-theme=light] #panel:has(#settingsRoot){background:white;border-color:var(--line);box-shadow:var(--menuShadow)}
+[data-theme=light] dialog{background:white;border-color:var(--line);box-shadow:var(--menuShadow)}
 [data-theme=light] dialog::backdrop{background:#2544683d}
-[data-theme=light] #inside hr,[data-theme=light] .prefTop,[data-theme=light] .prefScroll section+section{border-color:var(--line)}
+[data-theme=light] .prefTop,[data-theme=light] .prefScroll section+section{border-color:var(--line)}
 [data-theme=light] #settingsRoot{--accent:#426fa3;color:#304961}
 [data-theme=light] .prefScroll{scrollbar-color:#baccde transparent}
 [data-theme=light] .prefScroll section>h3,[data-theme=light] #statsCount,[data-theme=light] #resetPrefs{color:var(--faint)}
@@ -177,6 +178,11 @@
 [data-theme=light] #settingsRoot .prefToggle input:checked{background:var(--accent);box-shadow:inset 0 0 0 1px #395f91}
 [data-theme=light] .prefToggle input:before{background:white;box-shadow:0 1px 3px #203c5b38}
 [data-theme=light] .prefOptions,[data-theme=light] #settingsRoot .routeModes{background:var(--soft);border-color:var(--line)}
+[data-theme=light] .prefSlogan label{color:#304961}
+[data-theme=light] .sloganField{background:var(--paper);border-color:var(--line)}
+[data-theme=light] .sloganField:focus-within{border-color:#679bd5;box-shadow:0 0 0 2px #4588df18}
+[data-theme=light] .sloganField input::placeholder,[data-theme=light] .clearSlogan{color:var(--faint)}
+[data-theme=light] .clearSlogan:hover{background:var(--soft);color:var(--action)}
 [data-theme=light] .prefOptions button,[data-theme=light] #settingsRoot .routeModes button{color:var(--muted)}
 [data-theme=light] .prefOptions button:hover,[data-theme=light] #settingsRoot .routeModes button:hover{color:var(--ink)}
 [data-theme=light] .prefOptions [aria-pressed=true],[data-theme=light] #settingsRoot .routeModes [aria-pressed=true]{--pill:white;color:var(--action);--pill-shadow:0 1px 3px #1b446725}

@@ -3,7 +3,7 @@ import { h } from 'vue'
 import {
   ArrowDown, ArrowDownUp, ArrowLeft, ArrowUp, CalendarClock, Check,
   ChevronDown, ChevronRight, ChevronsUpDown, CircleAlert, Coins, Cpu, Database, Gauge, Globe,
-  GripVertical, HardDrive, LayoutGrid, List, ListClock, LocateFixed, LogIn, Map, MemoryStick,
+  GripVertical, HardDrive, LayoutGrid, List, LocateFixed, LogIn, Map, MemoryStick,
   Minus, Moon, Network, Plus, RotateCcw, Search, Settings2, Sun, Wallet, X,
   Layers, Waypoints, Server, UserRound, Clock, MapPin, Monitor, Shield, Smartphone
 } from 'lucide'
@@ -11,7 +11,7 @@ import {
 const icons = {
   ArrowDown, ArrowDownUp, ArrowLeft, ArrowUp, CalendarClock, Check,
   ChevronDown, ChevronRight, ChevronsUpDown, CircleAlert, Coins, Cpu, Database, Gauge, Globe,
-  GripVertical, HardDrive, LayoutGrid, List, ListClock, LocateFixed, LogIn, Map, MemoryStick,
+  GripVertical, HardDrive, LayoutGrid, List, LocateFixed, LogIn, Map, MemoryStick,
   Minus, Moon, Network, Plus, RotateCcw, Search, Settings2, Sun, Wallet, X,
   Layers, Waypoints, Server, UserRound, Clock, MapPin, Monitor, Shield, Smartphone
 }

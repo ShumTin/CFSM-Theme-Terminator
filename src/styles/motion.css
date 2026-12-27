@@ -23,20 +23,6 @@
   /* 快照已经在混色，底层只保留拖动、开关等操作反馈。 */
   :root[data-motion=theme] :is(button,.nodeCard,.summaryLink>svg,.search,#sortBox,.prefToggle input,.plotActions i),
   :root[data-motion=theme] .prefToggle input::before{transition-property:transform,translate,scale,opacity}
-  #prefs svg{transition:transform .3s var(--settle)}
-  body:has(#panel[open] #settingsRoot) #prefs svg{transform:rotate(180deg)}
-  #panel:has(#settingsRoot){
-    transform-origin:top right;transform:translateY(-4px) scale(.97);opacity:0;pointer-events:none;
-    transition-property:opacity,transform,filter,display;transition-duration:.15s;
-    transition-timing-function:cubic-bezier(.4,0,1,1);transition-behavior:allow-discrete
-  }
-  #panel[open]:has(#settingsRoot){
-    transform:none;opacity:1;pointer-events:auto;
-    transition-duration:.24s;transition-timing-function:var(--settle)
-  }
-  @starting-style{
-    #panel[open]:has(#settingsRoot){opacity:0;transform:translateY(-6px) scale(.95);filter:blur(2px)}
-  }
   #settingsRoot .prefToggle input,.plotActions [role=switch] i{transition:background .2s,box-shadow .2s}
   .prefToggle input::before,.plotActions [role=switch] i::after{transition:transform .3s var(--spring),background .2s}
   #statsOptions summary::after{transition:transform .24s var(--settle),margin .24s var(--settle)}
@@ -46,12 +32,12 @@
     #statsOptions::details-content{height:0;overflow:clip;transition:height .24s var(--settle),content-visibility .24s allow-discrete}
     #statsOptions[open]::details-content{height:auto}
   }
-  .choiceMenu:not([hidden]),#panel[open]:modal{animation:openMenu .15s var(--settle)}
-  .choiceMenu{transform-origin:top right}
+  .choiceMenu:not([hidden]),.headPanel{animation:openMenu .15s var(--settle)}
+  .choiceMenu,.headPanel{transform-origin:top right}
   .choiceMenu[data-side=above]{transform-origin:bottom right;--menuShift:4px}
-  :is(#back,#detailBack,.summaryLink,.record .jump)>svg{transition:transform .2s var(--settle),color .15s}
-  :is(#back,#detailBack):hover>svg{transform:translateX(-3px)}
-  .summaryLink:hover>svg,.record:hover .jump>svg{transform:translateX(3px)}
+  :is(#detailBack,.summaryLink)>svg{transition:transform .2s var(--settle),color .15s}
+  #detailBack:hover>svg{transform:translateX(-3px)}
+  .summaryLink:hover>svg{transform:translateX(3px)}
 }
 @media(prefers-reduced-motion:reduce){
   *::before,*::after{animation:none!important;transition:none!important}

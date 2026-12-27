@@ -5,11 +5,11 @@ import {number} from './metrics.js'
 import type {Server,Station} from './types'
 
 type City=[lat:number,lon:number,...names:string[]]
-export interface Location extends Station {code:string,city?:string,zh?:string}
-export interface SavedLocation {cc:string,lat:number,lng:number,city?:string,'zh-Hans'?:string}
+interface Location extends Station {code:string,city?:string,zh?:string}
+interface SavedLocation {cc:string,lat:number,lng:number,city?:string,'zh-Hans'?:string}
 type NodeKey={key:string,id:string,name:string,source:number}
 type Overrides=Map<string,unknown>
-export type LocationChanges=Map<string,SavedLocation|null>
+type LocationChanges=Map<string,SavedLocation|null>
 export class InvalidLocations extends Error {}
 type LocationFields=Pick<Server,'name'|'tags'|'server_group'> & {public_remark?:string,remark?:string}
 const catalog=cities as unknown as Record<string,City[]>

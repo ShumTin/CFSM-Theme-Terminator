@@ -46,10 +46,47 @@ body.customBackground #nodeToolbar .badges button:not(:hover,[aria-pressed=true]
 
 #app{min-height:100dvh;display:flex;flex-direction:column}
 main{flex:1}
-.logo,.logo span,.record .rowname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logo,.logo span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .logo{justify-content:flex-start;padding-right:12px;color:var(--ink)}
 .logo img,.headright{flex:none}
 a.iconbutton{display:inline-flex;align-items:center;justify-content:center}
+/* 顶栏同行艺术标语：桌面端三列居中与标题同行，中等宽度优先保证标题完整，窄屏自动折行 */
+.head:has(#sloganBar){display:grid;grid-template-columns:minmax(auto,1fr) minmax(0,max-content) minmax(auto,1fr);column-gap:12px}
+.head:has(#sloganBar) .logo{justify-self:start;max-width:min(260px,42vw)}
+.head:has(#sloganBar) .headright{justify-self:end}
+.sloganBar{min-width:0;max-width:100%;text-align:center}
+.sloganText{
+  --art-font:"STXingkai","华文行楷","FZShuTi","方正舒体","STKaiti","华文楷体","Kaiti SC","KaiTi","楷体","Noto Serif SC","Songti SC",Georgia,serif;
+  display:inline-flex;align-items:center;justify-content:center;gap:12px;max-width:100%;min-width:0;
+  padding:3px 14px;border-radius:999px;
+  background:radial-gradient(ellipse at 50% 50%,#192c4654,transparent 78%)
+}
+.sloganText span{
+  font:400 clamp(18px,1.9vw,25px)/1.28 var(--art-font);letter-spacing:.09em;
+  background:linear-gradient(95deg,#ffd3a3 0%,#fff6eb 34%,#eef6ff 66%,#99ceff 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 12px #58a6ff26);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.sloganLine{
+  width:clamp(18px,4vw,52px);height:1px;flex:none;position:relative;
+  background:linear-gradient(90deg,transparent,#8db9f44d 55%,#ffc38e99)
+}
+.sloganLine:last-child{transform:scaleX(-1)}
+.sloganLine::after{
+  content:"";position:absolute;right:-2px;top:-1.5px;width:4px;height:4px;border-radius:50%;
+  background:#ffd7ae;box-shadow:0 0 8px #ffbe7e99
+}
+@media(max-width:950px){
+  .sloganLine{display:none}
+  .sloganText{padding-inline:6px}
+}
+@media(max-width:680px){
+  .head:has(#sloganBar){height:auto;min-height:48px;grid-template-columns:minmax(0,1fr) auto;padding-bottom:4px}
+  .head:has(#sloganBar) .sloganBar{grid-column:1/-1;order:3}
+  .head:has(#sloganBar) .sloganText span{white-space:normal;text-wrap:balance;font-size:19px}
+  .head:has(#sloganBar) .headPanel{top:48px}
+}
 footer.wrap{padding:26px 0 20px;text-align:center;font-size:11px}
 footer a{color:var(--muted);text-decoration:none}
 footer a:hover,.textAction{color:var(--rx)}
@@ -143,7 +180,7 @@ footer a:hover,.textAction{color:var(--rx)}
 .clusterItem{display:flex;width:100%;gap:9px;height:44px;border-top:1px solid var(--line);justify-content:flex-start}
 .clusterItem .tag{margin-left:auto}
 .clusterItem:hover{color:var(--rx)}
-#panel .close,.clusterPicker .close{position:absolute;right:10px;top:10px}
+.clusterPicker .close{position:absolute;right:10px;top:10px}
 #nodeIdentity{margin:0 0 24px}
 #detailName,.nodeLabels,.nodeLabels span{max-width:100%;overflow-wrap:anywhere;white-space:normal}
 .instant dd,.instant button{min-width:0}

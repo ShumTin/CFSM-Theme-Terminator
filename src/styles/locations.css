@@ -112,6 +112,7 @@ body:has(#locationEditor[open]){overflow:hidden}
 .autoPosition:enabled:hover{color:var(--blue)}
 .locationFoot [role=status]{color:var(--blue);font-size:12px;margin-right:4px}
 .locationFoot .applyLocation{background:var(--cta);color:var(--onCta);border-color:transparent}
+.locationFoot .applyLocation:has(svg){opacity:1;background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok)}
 .applyLocation:enabled:hover{filter:brightness(1.08)}
 @media(max-width:580px){
   #locationEditor{--inset:15px;--control:40px;--space:22px;border-radius:15px;width:calc(100vw - 20px)}

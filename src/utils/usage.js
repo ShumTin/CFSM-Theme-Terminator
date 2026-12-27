@@ -52,7 +52,7 @@ export function sumMoney(rows, key, primary) {
     .map(([currency, value]) => money(value, currency))
 }
 
-export function limitBytes(raw) {
+function limitBytes(raw) {
   const match = String(raw || '').trim().match(/^(\d+(?:\.\d+)?)\s*([kmgtp]?)i?b?$/i)
   if (!match || Number(match[1]) <= 0) return null
   const power = match[2] ? 'kmgtp'.indexOf(match[2].toLowerCase()) + 1 : 3

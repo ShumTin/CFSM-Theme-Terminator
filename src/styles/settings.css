@@ -1,12 +1,20 @@
-/* 设置面板定位在页面顶栏下方，选项列表独立滚动。 */
-#eventLog[aria-expanded=true],body:has(#panel[open] #settingsRoot) #prefs{background:#273344;color:#fff;border-radius:50%}
-body:has(#panel[open] #settingsRoot) #space:not(.flat) #earth{touch-action:pan-y pinch-zoom}
-#panel:has(#settingsRoot){position:absolute;z-index:20;inset:var(--panelTop,53px) var(--panelRight,5vw) auto auto;margin:0;padding:0;width:min(354px,calc(100vw - 20px));max-width:none;max-height:none;border-radius:15px;background:#111a27;border:1px solid #324156;box-shadow:0 16px 62px #02050d9c;overflow:hidden}
-#panel:has(#settingsRoot) .close{width:26px;height:26px;top:12px;right:12px;z-index:2}
-#settingsRoot{--accent:#8199b7;font-size:12px;color:#c6d1e1;display:flex;flex-direction:column;max-height:calc(100dvh - var(--panelTop,53px) - 14px)}
+/* 设置面板在顶栏下方展开，标题和保存操作始终可见。 */
+.head{position:relative}
+header:has(.headPanel){z-index:20}
+.headright .iconbutton[aria-expanded=true]{background:#ffffff1c;color:#e1edff}
+body:has(.headPanel) #space:not(.flat) #earth{touch-action:pan-y pinch-zoom}
+.headPanel{position:absolute;z-index:3;inset:100% 0 auto auto;margin:0;padding:0;width:354px;max-width:100%;max-height:calc(100dvh - 70px);border-radius:15px;background:#111a27;border:1px solid #324156;box-shadow:0 16px 62px #02050d9c;overflow:hidden;font-size:12px;color:#c6d1e1}
+.headPanel .close{width:26px;height:26px;top:12px;right:12px;z-index:2}
+#settingsRoot{--accent:#8199b7;display:flex;flex-direction:column;max-height:calc(100dvh - 72px)}
 .prefTop,.prefToggle,.prefLine,.prefOptions,#statsOptions summary{display:flex;align-items:center;justify-content:space-between}
 .prefTop{flex:none;padding:0 47px 0 17px;border-bottom:1px solid #ffffff12;height:50px}
-#inside .prefTop h2{font-size:13px;letter-spacing:.015em;margin:0;color:var(--ink);font-weight:600}
+.prefTop h2{font-size:13px;letter-spacing:.015em;margin:0;color:var(--ink);font-weight:600}
+.prefFoot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 16px;border-top:1px solid var(--line)}
+.prefFoot span{display:flex;align-items:center;gap:5px;color:var(--muted)}
+.prefFoot:is([data-status=server],[data-status=local]) span{color:var(--ok)}
+.prefFoot[data-status=error] span{color:var(--down)}
+#savePrefs{height:32px;min-width:80px;padding:0 16px;border-radius:8px;background:var(--rx);color:var(--bg);font-weight:600;white-space:nowrap}
+#savePrefs:enabled:hover{filter:brightness(1.1)}
 #resetPrefs{font-size:11px;color:#9baac1;height:30px;min-width:48px}
 #resetPrefs:hover{color:var(--ink)}
 .prefScroll{overscroll-behavior:contain;overflow-y:auto;scrollbar-color:#39485d transparent;scrollbar-width:thin;padding:0 14px 6px 17px;min-height:0;scroll-padding-block:8px}
@@ -24,6 +32,15 @@ body:has(#panel[open] #settingsRoot) #space:not(.flat) #earth{touch-action:pan-y
 .prefToggle:has(:disabled){opacity:.44;cursor:default}
 .prefLine,#settingsRoot .routeHeading{margin-top:7px}
 .prefLine:has(#theme){margin:0 0 6px}
+.prefSlogan{display:grid;gap:6px;margin:8px 0 6px}
+.prefSlogan label{justify-content:flex-start;color:#c6d1e1}
+.sloganField{display:flex;align-items:center;height:31px;padding:0 4px 0 10px;border-radius:8px;background:#0a111c;border:1px solid #263245}
+.sloganField:focus-within{border-color:#5d7899;box-shadow:0 0 0 2px #5d789926}
+.sloganField input{flex:1;min-width:0;height:100%;outline:none;font-size:12px;color:var(--ink);cursor:text}
+.sloganField input::placeholder{color:#6f829c}
+.clearSlogan{width:22px;height:22px;flex:none;border-radius:5px;color:#8b9eba}
+.clearSlogan:hover{background:#ffffff14;color:var(--ink)}
+.clearSlogan svg{width:13px;height:13px}
 .prefOptions,#settingsRoot .routeModes{width:68%;flex:none;background:#0a111c;border:1px solid #263245;border-radius:9px;padding:2px;gap:2px}
 .prefOptions button,#settingsRoot .routeModes button{color:#9cacbf;min-width:0;flex:1;height:24px;border-radius:6px;font-size:11px;padding:0 2px;white-space:nowrap}
 .prefOptions button:hover,#settingsRoot .routeModes button:hover{color:white}
@@ -37,7 +54,6 @@ body:has(#panel[open] #settingsRoot) #space:not(.flat) #earth{touch-action:pan-y
 #statsOptions>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;padding:8px 10px;background:#0c1420;border-radius:10px;margin-top:4px}
 #statsOptions label{font-size:11px;min-height:32px}
 #settingsRoot .routeHeading h3{font:inherit;white-space:nowrap}
-#routeCount{display:none}
 #settingsRoot #routeOptions{gap:6px;margin:10px 0 12px}
 #settingsRoot .routeOption{font-size:11px;border-radius:7px;background:#101826;transition:translate .17s cubic-bezier(.2,.8,.25,1),scale .14s,box-shadow .14s}
 #settingsRoot .routeOption:has(:checked){background:#182333}

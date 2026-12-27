@@ -3,7 +3,6 @@ import { computed, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useMonitor } from '../composables/useMonitor.js'
 import { useTheme } from '../composables/useTheme.js'
 import { rowLocation } from '../composables/useLocations.js'
-import { backdropClick } from '../composables/useOutsideClick'
 import { regionName } from '../utils/format.js'
 import { language, t } from '../utils/language.js'
 import { InvalidLocations, manualPoint, savePoint, searchCities } from '../utils/locations'
@@ -17,7 +16,6 @@ const { color, locations } = useTheme()
 const { editing, canEdit, choices, overrideFor } = locations
 const { sources, loadPrimaryRows } = useMonitor()
 const dialog = ref()
-const backdrop = backdropClick(dismiss)
 const results = ref()
 const validationMessage = ref()
 const key = ref(editing.value)
@@ -32,6 +30,7 @@ const latitude = ref('')
 const longitude = ref('')
 const typing = ref(false)
 const saving = ref(false)
+const saved = ref(false)
 const error = ref('')
 const listError = ref(false)
 const regionPlaceholder = computed(() => t('请选择地区', 'Select a region'))
@@ -90,6 +89,7 @@ function currentCity(city) {
   return city.code === point?.code && city.lat === point.lat && city.lon === point.lon
 }
 function showPosition() {
+  saved.value = false
   const point = position.value
   code.value = regions[point?.code] ? point.code : ''
   latitude.value = String(point?.lat ?? '')
@@ -122,6 +122,7 @@ function selectNode(event) {
   showPosition()
 }
 function changeRegion() {
+  saved.value = false
   query.value = ''
   error.value = ''
   if (code.value === position.value?.code) return showPosition()
@@ -155,7 +156,9 @@ async function save() {
   saving.value = true
   try {
     await locations.save(changes.value)
-    locations.close()
+    changes.value.clear()
+    showPosition()
+    saved.value = true
   } catch (cause) {
     error.value = cause instanceof InvalidLocations
       ? t('原有位置配置无效，未覆盖原数据', 'Invalid location settings. Original data was preserved.')
@@ -192,7 +195,7 @@ onBeforeUnmount(() => {
 
 <template>
   <dialog id="locationEditor" ref="dialog" aria-labelledby="locationTitle" aria-describedby="locationHint"
-          @cancel.prevent="dismiss" v-on="backdrop">
+          @cancel.prevent="dismiss">
     <form class="locationBox" @submit.prevent="save">
       <div class="locationHead">
         <i><Icon name="MapPin" /></i>
@@ -275,8 +278,11 @@ onBeforeUnmount(() => {
           <Icon name="RotateCcw" />{{ t('恢复自动', 'Restore auto') }}
         </button>
         <span role="status" v-if="pending && !invalid">{{ t('{n} 台待保存', '{n} pending').replace('{n}', pending) }}</span>
-        <button type="button" class="cancelLocation" :disabled="saving" @click="dismiss">{{ t('取消', 'Cancel') }}</button>
-        <button type="submit" class="applyLocation" :disabled="!canSave">{{ saving ? t('正在保存', 'Saving') : t('保存并应用', 'Save and apply') }}</button>
+        <button type="button" class="cancelLocation" :disabled="saving" @click="dismiss">{{ saved && !pending ? t('关闭', 'Close') : t('取消', 'Cancel') }}</button>
+        <button type="submit" class="applyLocation" :disabled="!canSave" aria-live="polite">
+          <template v-if="saved && !pending"><Icon name="Check" />{{ t('保存成功', 'Saved') }}</template>
+          <template v-else>{{ saving ? t('正在保存', 'Saving') : t('保存并应用', 'Save and apply') }}</template>
+        </button>
       </div>
     </form>
   </dialog>

@@ -30,17 +30,17 @@ export function online(last, now = Date.now()) {
   return ts > 0 && now - ts < offlineAfter
 }
 
-export function diskIO(value) {
+function diskIO(value) {
   if (!isRecord(value)) return undefined
   const disk = {}
   for (const key of ioKeys) {
     const n = number(value[key])
     if (n != null && n >= 0) disk[key] = n
   }
-  return Object.values(disk).some(v => v > 0) ? disk : undefined
+  return Object.keys(disk).length ? disk : undefined
 }
 
-export function gpus(value) {
+function gpus(value) {
   if (typeof value === 'string') {
     try { value = JSON.parse(value) } catch { return [] }
   }
@@ -55,15 +55,12 @@ export function probe(value) {
   return value === null ? null : (number(value) ?? false)
 }
 
-export function selectMetrics(raw) {
+function selectMetrics(raw) {
   const data = {}
   for (const key of keys) if (Object.hasOwn(raw, key) && raw[key] !== undefined) data[key] = raw[key]
   if (raw.load_avg == null && raw.load != null) data.load_avg = raw.load
-  if ('disk' in data) {
-    const disk = diskIO(data.disk)
-    if (disk) data.disk = disk
-    else delete data.disk
-  }
+  // 完整磁盘采样可能省略全零的 I/O，不能沿用上一帧的读写速度。
+  if ('disk' in data || 'disk_used' in data) data.disk = diskIO(data.disk)
   if ('gpu_info' in data) data.gpu_info = gpus(data.gpu_info)
   return data
 }
@@ -74,7 +71,7 @@ export function normalizeRow(raw) {
 }
 
 /** @param {import('./types').Samples} update 单个节点的批量采样 */
-export function samplesOf(update) {
+function samplesOf(update) {
   if (!Array.isArray(update?.samples)) return []
   const result = []
   for (const sample of update.samples) {

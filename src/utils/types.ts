@@ -1,10 +1,10 @@
 export type Lane = 'ct' | 'cu' | 'cm' | 'bd' | 'node_1' | 'node_2' | 'node_3' | 'node_4'
 export type Measurement = number | null | false
-export type WindowPoint = { ts: number } & Partial<Record<Lane, Measurement>>
-export type Hours = 0.167 | 0.5 | 1 | 6 | 12 | 24 | 48 | 96 | 168
+type WindowPoint = { ts: number } & Partial<Record<Lane, Measurement>>
 export interface Station { lat:number; lon:number }
 export interface Preferences {
   theme: 'light' | 'dark'
+  slogan: string
   projection: 'globe' | 'map'
   auto_rotate: boolean
   labels: 'auto' | 'all' | 'off'
@@ -12,7 +12,7 @@ export interface Preferences {
   ping_style: 'blocks' | 'compact' | 'chart'
   ping_probes: string
 }
-export interface DiskIO {
+interface DiskIO {
   read_bps?: number
   write_bps?: number
   read_iops?: number
@@ -20,8 +20,8 @@ export interface DiskIO {
   util?: number
   await_ms?: number
 }
-export interface GPU { id: string | number; name: string; info: number | null }
-export interface Metrics extends Partial<Record<`ping_${Lane}` | `loss_${Lane}`, Measurement>> {
+interface GPU { id: string | number; name: string; info: number | null }
+interface Metrics extends Partial<Record<`ping_${Lane}` | `loss_${Lane}`, Measurement>> {
   cpu?: number
   ram_total?: number
   ram_used?: number
@@ -74,23 +74,4 @@ export interface Samples {
   serverId: string
   reportTs?: number
   samples: {ts: number; data?: Metrics; payload?: Metrics; metrics?: Metrics}[]
-}
-export interface SiteConfig {
-  version?: string
-  site_title?: string
-  preferred_theme?: 'dark' | 'light' | 'auto'
-  default_language?: 'zh' | 'zh-TW' | 'en' | 'ja' | 'id' | 'fr' | 'es' | 'auto'
-  is_public: boolean
-  authorization?: boolean
-  frontend_ws_timeout_minutes?: number
-  theme_options?: Record<string, unknown>
-  turnstile_enabled: boolean
-  turnstile_site_key?: string
-  turnstile_verified?: string
-}
-export interface Snapshot {
-  servers: Server[]
-  latestReportUpdates?: Samples[]
-  stats: {total:number; online:number; offline:number; globalNetRx?:number; globalNetTx?:number}
-  sysConfig: { show_three_net_details?:boolean; show_price?:boolean; show_expire?:boolean; show_tf?:boolean; latency_window?: { hours: number; points: number } }
 }

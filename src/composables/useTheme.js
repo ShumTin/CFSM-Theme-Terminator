@@ -1,4 +1,4 @@
-import { computed, inject, reactive, toRefs, watch, watchEffect } from 'vue'
+import { computed, inject, reactive, shallowReactive, toRefs, watch, watchEffect } from 'vue'
 import { readLocal, writeLocal } from '../utils/config.js'
 import { createThemeWriter, defaults, labelMode, readOptions, siteOptions, themeOptions } from '../utils/preferences.js'
 import { language, languageFor } from '../utils/language.js'
@@ -11,7 +11,7 @@ export const themeKey = Symbol('theme')
 export const useTheme = () => inject(themeKey)
 
 function localOptions(key) {
-  try { return readOptions(JSON.parse(readLocal(key))) }
+  try { return readOptions(JSON.parse(readLocal(key)), false) }
   catch { return {} }
 }
 
@@ -73,6 +73,7 @@ export function createTheme(monitor) {
   })
   const showHomePing = computed(() => options.show_ping && options.ping_probes !== noProbes)
   const site = computed(() => monitor.source.value)
+  const isAdmin = computed(() => !!site.value.config && site.value.http.loggedIn())
   const title = computed(() => site.value.config?.site_title || injected || 'Terminator')
   const color = computed(() => {
     if (!site.value.config) return document.documentElement.dataset.theme
@@ -82,7 +83,8 @@ export function createTheme(monitor) {
     return device.prefersDark ? 'dark' : 'light'
   })
   const storage = origin => 'terminator.preferences:' + origin
-  const pending = new Map()
+  const drafts = monitor.sources.map(() => shallowReactive({ patch: null, status: '', reset: false }))
+  const draft = computed(() => drafts[site.value.index])
   const write = createThemeWriter()
   const locations = createLocations(monitor, write)
   function adapt() {
@@ -99,7 +101,7 @@ export function createTheme(monitor) {
     if (site.value.config) {
       document.documentElement.dataset.theme = color.value
       document.documentElement.style.colorScheme = color.value
-      writeLocal('terminator.color:' + site.value.origin, color.value)
+      if (!draft.value.patch) writeLocal('terminator.color:' + site.value.origin, color.value)
     }
     document.title = title.value
   })
@@ -108,53 +110,50 @@ export function createTheme(monitor) {
   watch(() => site.value.config, config => {
     if (!config) return
     const remote = readOptions(siteOptions(config))
-    const local = site.value.http.loggedIn() ? {} : localOptions(storage(site.value.origin))
-    const current = pending.get(site.value)?.latest
-    Object.assign(preferences, defaults, remote, local, current)
+    const local = site.value.http.loggedIn() || draft.value.reset ? {} : localOptions(storage(site.value.origin))
+    Object.assign(preferences, defaults, remote, local, draft.value.patch)
   }, { immediate: true })
 
-  async function sync(target) {
-    const job = pending.get(target)
-    if (!job?.latest || job.saving) return
-    clearTimeout(job.timer)
-    const value = job.latest
-    job.saving = true
-    try {
-      await write(target, raw => themeOptions(raw, value))
-    } catch {
-      // 同步失败时保留当前显示，后续修改仍可继续保存。
-    } finally {
-      job.saving = false
-      if (job.latest === value) pending.delete(target)
-      else void sync(target)
-    }
-  }
-
-  function change(patch) {
+  async function save() {
     const target = site.value
-    if (!target?.config) return
-    Object.assign(preferences, patch)
-    if (!target.http.loggedIn()) {
-      const key = storage(target.origin)
-      const overrides = { ...localOptions(key), ...patch }
-      writeLocal(key, JSON.stringify(overrides))
-      return
+    const job = draft.value
+    const patch = job.patch
+    if (!patch || job.status === 'saving') return
+    const admin = target.http.loggedIn()
+    job.status = 'saving'
+    try {
+      if (admin) {
+        await write(target, raw => themeOptions(raw, patch))
+      } else {
+        const key = storage(target.origin)
+        const next = job.reset ? patch : { ...localOptions(key), ...patch }
+        if (!writeLocal(key, Object.keys(next).length ? JSON.stringify(next) : null)) throw new Error('localStorage')
+      }
+      if (job.patch !== patch) return
+      job.patch = null
+      job.reset = false
+      job.status = admin ? 'server' : 'local'
+    } catch {
+      if (job.patch === patch) job.status = 'error'
     }
-    const job = pending.get(target) || {}
-    clearTimeout(job.timer)
-    job.latest = { ...preferences }
-    job.timer = setTimeout(() => sync(target), 350)
-    pending.set(target, job)
   }
 
-  function setOption(key, value) {
+  function change(patch, quick) {
+    if (!site.value.config) return
+    const job = draft.value
+    // 快捷按钮沿用即时保存，不能顺带提交面板里尚未确认的改动。
+    const immediate = quick && job.status !== 'dirty' && job.status !== 'error'
+    Object.assign(preferences, patch)
+    job.patch = { ...job.patch, ...patch }
+    job.status = 'dirty'
+    if (immediate) void save()
+  }
+
+  function setOption(key, value, quick = true) {
+    if (key === 'slogan' && !isAdmin.value) return
     const patch = readOptions({ [key]: value })
-    if (key === 'theme') transitionTheme(() => change(patch))
-    else change(patch)
-  }
-
-  function flush() {
-    for (const target of pending.keys()) void sync(target)
+    if (key === 'theme') transitionTheme(() => change(patch, quick))
+    else change(patch, quick)
   }
 
   function reset() {
@@ -162,15 +161,12 @@ export function createTheme(monitor) {
     if (target.http.loggedIn()) return change(defaults)
     const remote = readOptions(siteOptions(target.config))
     Object.assign(preferences, defaults, remote)
-    writeLocal(storage(target.origin), null)
+    Object.assign(draft.value, { reset: true, patch: {}, status: 'dirty' })
   }
   function destroy() {
-    flush()
     system.removeEventListener('change', adapt)
     hover.removeEventListener('change', adapt)
     stopBackground()
-    window.removeEventListener('pagehide', flush)
   }
-  window.addEventListener('pagehide', flush)
-  return { title, color, options, showHomePing, locations, setOption, reset, flush, destroy }
+  return { title, color, isAdmin, options, showHomePing, locations, setOption, reset, save, draft, destroy }
 }

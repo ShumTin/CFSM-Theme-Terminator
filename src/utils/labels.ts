@@ -3,7 +3,7 @@ import type {MapPoint} from './mapLinks'
 import type {Station,Preferences} from './types'
 
 const limit=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value))
-export interface Marker extends Station {
+interface Marker extends Station {
   key:string
   count:number
   name:string

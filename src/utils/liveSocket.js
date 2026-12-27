@@ -1,7 +1,7 @@
 import { validId } from './config.js'
 
 const maxRetries = 6
-export const retryDelay = attempt => Math.min(30000, 1000 * 2 ** attempt)
+const retryDelay = attempt => Math.min(30000, 1000 * 2 ** attempt)
 
 export function subscriptions(page, ids) {
   const valid = [...new Set(ids.map(String).filter(validId))]
@@ -15,7 +15,7 @@ export function subscriptions(page, ids) {
 
 // 每个后端独立管理连接。主动关闭后移除回调，杜绝旧连接引发的新重试。
 export function connectStream({ http, targets, minutes, onUpdates, onState, onTimeout }) {
-  const channels = targets.map(target => ({ ...target, socket: null, retries: 0, timer: 0, since: 0, failed: false }))
+  const channels = targets.map(target => ({ ...target, socket: null, retries: 0, timer: 0, since: 0 }))
   const lifetime = Number(minutes) > 0 ? Math.min(1440, Number(minutes)) * 60000 : 0
   let stopped = false
   let limitTimer
@@ -43,7 +43,6 @@ export function connectStream({ http, targets, minutes, onUpdates, onState, onTi
     if (channel.since && Date.now() - channel.since > 60000) channel.retries = 0
     channel.since = 0
     if (channel.retries >= maxRetries) {
-      channel.failed = true
       onState('disconnected')
       return
     }
@@ -73,7 +72,6 @@ export function connectStream({ http, targets, minutes, onUpdates, onState, onTi
       channel.socket = null
       if (stopped) return
       if (event.code === 1008) {
-        channel.failed = true
         onState('disconnected')
       } else reconnect(channel)
     }
