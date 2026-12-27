@@ -90,7 +90,6 @@ onBeforeUnmount(() => {
               @cancel.prevent="close" @click.self="close" @keydown.stop @keydown.esc.prevent="close">
         <div class="visitorBody">
           <div class="visitorHead">
-            <i class="visitorAvatar"><Icon name="UserRound" /></i>
             <div>
               <h3 id="visitorTitle">Visitor details</h3>
               <small v-if="locationName">{{ locationName }}</small>

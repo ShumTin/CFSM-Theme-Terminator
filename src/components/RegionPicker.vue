@@ -5,13 +5,15 @@ import { regions } from '../utils/regions.js'
 import { regionGroups, regionLabel, regionOptions } from '../utils/regionOptions'
 import Flag from './Flag.vue'
 
-const props = defineProps({ anchor: HTMLElement, cards: Array, selected: Set })
-const emit = defineEmits(['apply', 'close'])
+const props = defineProps({ anchor: HTMLElement, cards: Array, selected: Set, count: Number })
+const emit = defineEmits(['close'])
 const dialog = ref()
 const choices = ref()
 const chips = ref()
 const query = ref('')
 const mobile = window.matchMedia('(max-width: 760px)')
+const page = document.getElementById('app')
+const minHeight = page.style.minHeight
 const options = computed(() => regionOptions(props.cards, regions))
 const allGroups = computed(() => regionGroups(options.value, ''))
 const groups = computed(() => query.value.trim() ? regionGroups(options.value, query.value) : allGroups.value)
@@ -23,12 +25,7 @@ const rows = computed(() => {
 const continent = ref(options.value.get(props.selected.values().next().value)?.continent)
 const active = computed(() => groups.value.find(group => group.key === continent.value) || groups.value[0])
 const selectedRegions = computed(() => [...props.selected].map(code => options.value.get(code) || { code, name: regionLabel(code), count: 0 }))
-const count = computed(() => props.selected.size ? selectedRegions.value.reduce((sum, item) => sum + item.count, 0) : props.cards.length)
 const searchHint = computed(() => t('搜索地区名称或代码', 'Search by name or code'))
-const action = computed(() => {
-  if (count.value === 1) return t('查看 1 个节点', 'View 1 server')
-  return t('查看 {n} 个节点', 'View {n} servers').replace('{n}', count.value)
-})
 
 function toggle(code) {
   if (props.selected.delete(code)) return
@@ -64,12 +61,15 @@ onMounted(() => {
     window.visualViewport?.addEventListener('resize', fitKeyboard)
     window.visualViewport?.addEventListener('scroll', fitKeyboard)
   } else {
+    // 列表缩短时保留当前视口，避免浏览器自动回滚触发工具栏关闭弹层。
+    if (window.scrollY > 0) page.style.minHeight = Math.ceil(window.scrollY + innerHeight) + 'px'
     dialog.value.show()
     position()
   }
   mobile.addEventListener('change', dismiss)
 })
 onBeforeUnmount(() => {
+  page.style.minHeight = minHeight
   window.visualViewport?.removeEventListener('resize', fitKeyboard)
   window.visualViewport?.removeEventListener('scroll', fitKeyboard)
   mobile.removeEventListener('change', dismiss)
@@ -110,7 +110,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
         <button class="regionClear" :disabled="!selected.size" @click="selected.clear()">{{ t('清空', 'Clear') }}</button>
-        <button class="regionApply" aria-live="polite" @click="emit('apply')">{{ action }}</button>
+        <span class="regionCount" role="status">{{ t('节点', 'Servers') }} <b>{{ count }}</b></span>
       </div>
     </div>
   </dialog>

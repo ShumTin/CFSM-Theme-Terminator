@@ -13,6 +13,7 @@ import { revealRoute } from './utils/motion'
 import logo from './assets/sun.svg'
 import Challenge from './components/Challenge.vue'
 import Settings from './components/Settings.vue'
+import LocationEditor from './components/LocationEditor.vue'
 import SiteNotice from './components/SiteNotice.vue'
 import Flag from './components/Flag.vue'
 import AssetIcon from './components/AssetIcon.vue'
@@ -23,10 +24,23 @@ const monitor = useMonitor()
 const theme = useTheme()
 const { source, sources, events, active } = monitor
 const { title, color, setOption } = theme
+const { editing } = theme.locations
+const homeButton = ref()
+const showBackToTop = ref(false)
 const settings = ref()
 const incidents = ref(false)
 const target = computed(() => routeTarget(route, sources.length))
 const sites = computed(monitor.forPage)
+
+const topObserver = new IntersectionObserver(entries => {
+  showBackToTop.value = !entries.at(-1).isIntersecting
+}, { rootMargin: '256px 0px 0px' })
+
+function backToTop() {
+  homeButton.value.focus({ preventScroll: true })
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })
+}
 
 function showEvents() {
   incidents.value = !incidents.value
@@ -36,7 +50,7 @@ function showEvents() {
 
 function home() {
   incidents.value = false
-  if (route.name === 'home') window.scrollTo({ top: 0, behavior: 'smooth' })
+  if (route.name === 'home') backToTop()
   else router.push({ name: 'home' })
 }
 
@@ -47,6 +61,7 @@ function openEvent(row) {
 
 watch(target, value => {
   settings.value?.close()
+  theme.locations.close()
   incidents.value = false
   monitor.navigate(value)
 }, { immediate: true })
@@ -56,10 +71,12 @@ watch([incidents, active], () => {
 }, { immediate: true })
 
 onMounted(() => {
+  topObserver.observe(homeButton.value)
   const hints = bindHints()
   watch([monitor.rows, monitor.detail, route], () => nextTick(hints.refresh))
 })
 onBeforeUnmount(() => {
+  topObserver.disconnect()
   monitor.destroy()
   theme.destroy()
 })
@@ -68,7 +85,7 @@ onBeforeUnmount(() => {
 <template>
   <header>
     <div class="wrap head">
-      <button id="home" class="logo" :aria-label="t('首页', 'Home')" @click="home">
+      <button id="home" ref="homeButton" class="logo" :aria-label="t('首页', 'Home')" @click="home">
         <AssetIcon :src="logo" fallback="Sun" width="20" height="18" /><span>{{ title }}</span>
       </button>
       <div class="headright">
@@ -119,7 +136,10 @@ onBeforeUnmount(() => {
   <footer class="wrap">
     <a href="https://github.com/huilang-me/CF-Server-Monitor/" :title="source.config?.version" target="_blank" rel="noopener noreferrer">Powered by CF Server Monitor</a>
   </footer>
+  <button v-if="showBackToTop" id="backToTop" :aria-label="t('返回顶部', 'Back to top')"
+          :title="t('返回顶部', 'Back to top')" @click="backToTop"><Icon name="ArrowUp" /></button>
   <Settings ref="settings" />
+  <LocationEditor v-if="editing" />
   <Challenge v-if="challenge" :key="challenge.key + challenge.host" :item="challenge" />
   <div id="cardTip" role="tooltip" hidden></div>
 </template>

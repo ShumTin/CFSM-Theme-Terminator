@@ -18,20 +18,40 @@ const join = ref(false)
 const loss = ref(true)
 const soften = ref(false)
 const controls = ref()
+const lossGrid = ref()
 const hidden = ref(new Set())
 const range = computed(() => hoursOptions.filter(hour => hour <= 24 || source.value.http.loggedIn()))
 const charts = computed(() => resources(props.row, points.value, options.speed_unit, color.value))
 const lines = computed(() => pingSeries(points.value, namedLanes(props.row), color.value))
 const selected = computed(() => lines.value.filter(line => !hidden.value.has(line.id)))
-const bands = computed(() => lossBands(selected.value))
+const lossRows = computed(() => lossBands(selected.value))
 const pingPlot = computed(() => ({
-  key: 'ping', title: 'Ping', area: false, format: delayLabel, lines: soften.value ? softenSeries(selected.value) : selected.value
+  key: 'ping', title: 'Ping', area: false, format: delayLabel, fitYAxis: loss.value ? alignLossAxis : undefined,
+  lines: soften.value ? softenSeries(selected.value) : selected.value
 }))
 
+function alignLossAxis(axis) {
+  const strip = lossGrid.value?.querySelector('.lossStrip')
+  if (strip) axis.width = Math.max(axis.width, strip.offsetLeft)
+}
 function rangeLabel(value) {
   if (value === 0.167) return t('实时', 'Live')
   if (value === 0.5) return t('30 分钟', '30 min')
   return value >= 24 ? (value / 24) + t(' 天', 'd') : value + t(' 小时', 'h')
+}
+function lossTone(value) {
+  if (value === false) return 'absent'
+  if (value === null || value >= 50) return 'loss'
+  return value > 0 ? 'warn' : 'clean'
+}
+function lossHint(label, band) {
+  const time = band.count === 1 ? localTime(band.ts) : localTime(band.ts) + ' – ' + localTime(band.end)
+  let value = band.loss === false ? t('暂无采样', 'No samples') : lossLabel(band.loss)
+  if (typeof band.loss === 'number') {
+    const metric = band.count === 1 ? t('丢包', 'Loss') : t('最高丢包', 'Max loss')
+    value = metric + ' ' + value
+  }
+  return label + ' · ' + value + '\n' + time
 }
 function toggle(id) {
   if (hidden.value.has(id)) hidden.value.delete(id)
@@ -97,9 +117,14 @@ defineExpose({ focusProbe })
           <small v-if="line.loss !== undefined" :class="{ hasLoss: line.loss === null || line.loss > 0 }">{{ t('丢包', 'Loss') }} {{ lossLabel(line.loss) }}</small>
         </button>
       </div>
-      <div v-if="loss && bands.length" class="lossStrip">
-        <i v-for="band in bands" :key="band.ts" :style="{ flex: band.count }" :class="band.loss === null || band.loss >= 50 ? 'loss' : band.loss > 0 ? 'warn' : 'clean'"
-           :data-tip="localTime(band.ts) + ' · ' + t('最高丢包', 'Max loss') + ' ' + lossLabel(band.loss)"></i>
+      <div v-if="loss && lossRows.length" ref="lossGrid" class="lossRows">
+        <template v-for="row in lossRows" :key="row.id">
+          <span class="lossLabel" :style="{ '--series': row.color }" :data-tip="row.label">{{ row.label }}</span>
+          <div class="lossStrip" role="group" :aria-label="row.label + ' · ' + t('丢包', 'Loss')">
+            <i v-for="band in row.bands" :key="band.ts" :style="{ flex: band.count }" :class="lossTone(band.loss)"
+               :data-tip="lossHint(row.label, band)"></i>
+          </div>
+        </template>
       </div>
       <MetricPlot v-if="selected.length" :spec="pingPlot" :join="join" />
     </div>

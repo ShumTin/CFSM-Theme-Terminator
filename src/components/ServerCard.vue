@@ -5,7 +5,6 @@ import { useTheme } from '../composables/useTheme.js'
 import { serverLink } from '../router/index.js'
 import { capacity, dayCount, expireText, isMeterHot, loadText, localTime, meter, osIcon, percent, speed, uptime, volume } from '../utils/format.js'
 import { cycleLabel, money } from '../utils/usage.js'
-import { coordinates } from '../utils/regions.js'
 import { probeLayout } from '../utils/preferences.js'
 import { t } from '../utils/language.js'
 import ProbeChart from './ProbeChart.vue'
@@ -13,7 +12,7 @@ import ProbeStrip from './ProbeStrip.vue'
 import Flag from './Flag.vue'
 import AssetIcon from './AssetIcon.vue'
 
-const props = defineProps({ card: { type: Object, required: true }, empty: String })
+const props = defineProps({ card: { type: Object, required: true } })
 defineEmits(['locate'])
 const { options, showHomePing } = useTheme()
 const router = useRouter()
@@ -75,7 +74,7 @@ const resources = computed(() => {
         <small>{{ row.last_updated ? t('最后上报', 'Last seen') + ' ' + localTime(row.last_updated) : t('暂无上报', 'No reports') }}</small>
       </span></span>
     </button>
-    <button v-if="options.show_globe && coordinates(card.code)" class="locateCard" :aria-label="t('定位节点', 'Locate server')" @click="$emit('locate', card)"><Icon name="LocateFixed" /></button>
+    <button v-if="options.show_globe && card.location" class="locateCard" :aria-label="t('定位节点', 'Locate server')" @click="$emit('locate', card)"><Icon name="LocateFixed" /></button>
     <div v-if="showHomePing && card.lines.length" class="probeGrid" role="group" :data-layout="probeLayout(options.ping_layout, card.lines.length)"
          :data-style="options.ping_style" :inert="!row.online">
       <ProbeChart v-if="options.ping_style === 'chart'" :lines="card.lines" :hours="row.sys.latency_window?.hours"
@@ -84,9 +83,8 @@ const resources = computed(() => {
         <ProbeStrip v-for="line in card.lines" :key="line.id" :line="line" @select="router.push(serverLink(row, line.id))" />
       </template>
     </div>
-    <div v-else-if="showHomePing && empty !== 'compact'" class="emptyProbes">
-      <span v-if="empty === 'info'">{{ [row.cpu_info, row.kernel_version].filter(Boolean).join(' · ') || row.server_group }}</span>
-      <span v-else>{{ t('暂无延迟采样', 'No latency samples') }}</span>
+    <div v-else-if="showHomePing" class="emptyProbes">
+      <span>{{ [row.cpu_info, row.kernel_version].filter(Boolean).join(' · ') || row.server_group }}</span>
     </div>
   </article>
 </template>

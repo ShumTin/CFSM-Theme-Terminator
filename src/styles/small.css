@@ -26,10 +26,9 @@ summary{cursor:pointer}
 }
 @media(max-width:950px){
 .headright{gap:6px}
-.modes{top:20px}
+.modes,.regionNav{top:20px}
 #tools{bottom:16px}
-.pinlabel{font-size:11px;padding:0 7px;gap:5px;height:27px}
-.pinlabel b{font-size:11px}
+.pinlabel{height:23px;padding:0 6px;gap:5px}
 .rowname small{display:none}
 .metric small{font-size:10px}
 .record{gap:15px}
@@ -38,23 +37,24 @@ summary{cursor:pointer}
 :root{--margin:20px}
 .head{height:48px}
 .headright .iconbutton{width:40px;height:40px}
+#backToTop{width:44px;height:44px;bottom:calc(14px + env(safe-area-inset-bottom))}
 .logo{height:48px}
 #space{position:relative;inset:auto;width:calc(100% + var(--margin)*2);margin:0 calc(0px - var(--margin));height:clamp(245px,59vw,354px)}
 .modes{top:auto;bottom:12px;right:auto;left:var(--margin);padding:2px}
 .modes button{width:32px;height:32px}
+.regionNav{top:auto;bottom:12px;left:auto;right:var(--margin);max-width:calc(100% - 2*var(--margin) - 84px);padding:2px}
+.regionNav button{height:32px;padding:0 7px}
 #tools{bottom:12px;right:var(--margin);flex-direction:row}
 #tools button+button{border-left:1px solid #ffffff14;border-top:0}
 #tools button{height:26px;width:29px}
 #space.flat{padding-bottom:44px}
-#space.flat #earth{height:calc(100% - 33px)}
+#space #earth{height:calc(100% - 33px * var(--spread))}
 .pin .dot{width:8px;height:8px}
 .pin .dot:after{inset:3px}
-.pinlabel{height:23px;padding:0 6px;gap:4px;font-size:10px;border-radius:5px}
-.pinlabel b{font-size:10px}
+.pinlabel{height:21px;gap:4px;padding:0 5px;font-size:10px;border-radius:5px}
 .bar{flex-wrap:wrap;gap:13px;margin:24px 0 14px}
 .nodeCard{--pad:14px;--gap:14px}
-.probeGrid{row-gap:11px}
-.strip{height:9px}
+.probeGrid{--stripHeight:9px;row-gap:11px}
 h2{font-size:17px}
 .rowname{font-size:13px;gap:8px}
 .rowname small{display:inline;font-size:10px;margin:0}

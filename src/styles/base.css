@@ -17,7 +17,7 @@ button:disabled{opacity:.38;cursor:default}
 svg{display:block;flex:none}
 .wrap{width:min(calc(100% - var(--margin)*2),var(--max));margin:auto}
 header{background:transparent;position:relative;z-index:3}
-.head,.headright,.bar,.filters,.states,.modes,#tools,.pinlabel,.tag,.record,.headTitle,.line,.rowname{display:flex;align-items:center}
+.head,.headright,.bar,.filters,.states,.modes,#tools,.tag,.record,.headTitle,.line,.rowname{display:flex;align-items:center}
 .head{height:56px;justify-content:space-between}
 .logo{min-height:38px;font:600 16px/1.25 Space;letter-spacing:-.3px;gap:5px}
 .headright{gap:12px}
@@ -41,26 +41,77 @@ h1{display:flex;align-items:center}
 .flat #earth{cursor:default;touch-action:auto}
 #earth:active{cursor:grabbing}
 #pins{pointer-events:none;z-index:2}
+.mapLinks{position:absolute;inset:0;pointer-events:none}
+/* 叠一层低透明度的宽描边，避免连线跟着节点移动时逐条重算模糊阴影。 */
+.mapGlow{stroke:#4682f523;stroke-width:4}
+.mapLinks :is(.warn,.down) .mapGlow{stroke:none}
+.mapRoute{stroke:#8fb8ff80;stroke-width:1.1}
+.mapLinks .warn .mapRoute{stroke:#e3a15a99}
+.mapLinks .down .mapRoute{stroke:#d0574cb3}
+.mapLinks .down path{stroke-dasharray:3 6}
+.mapPulse{stroke:#e4efff;stroke-width:2.4;stroke-dasharray:1.4 98.6;animation:mapFlow 3.2s linear infinite paused}
+.flowing .mapPulse{animation-play-state:running}
+.mapHub{fill:#fff;stroke:#739ee1}
+@keyframes mapFlow{to{stroke-dashoffset:-100}}
+@media(prefers-reduced-motion:reduce){.mapPulse{display:none}}
 .pin{position:absolute;left:0;top:0;width:26px;height:26px;transform:translate(-50%,-50%);pointer-events:auto;border-radius:50%;isolation:isolate}
+/* 密集圆环保留标签的完整点击范围，缩小圆点热区，避免相邻按钮抢到点击。 */
+.pin.tight{pointer-events:none}
+.pin.tight::before{content:"";position:absolute;inset:3px;border-radius:50%;pointer-events:auto}
+.pin .dot:after{pointer-events:none}
 .pin:hover,.pin:focus-visible,.pin.highlight{z-index:5}
 .pin .dot{width:10px;height:10px;border:1.6px solid #092035;box-shadow:0 0 1px 2px #f0fbff90,0 0 10px 4px var(--tone)}
 .pin .dot:after{content:"";position:absolute;inset:0;border:1px solid var(--tone);background:color-mix(in srgb,var(--tone) 14%,transparent);border-radius:100%;opacity:.72}
 .pin:not(.ok) .dot:after,.pin:hover .dot:after{animation:pulse 2.6s ease-out infinite}
 @keyframes pulse{0%,15%{transform:scale(.6);opacity:1}100%{transform:scale(1.7);opacity:0}}
-.pinlabel{position:absolute;white-space:nowrap;left:var(--x);top:var(--y);transform:translateY(-50%);height:31px;gap:9px;padding:0 10px;font-size:12px;color:#f7faff;line-height:1;background:#060e1cd9;backdrop-filter:blur(10px);border:1px solid #afc8f345;border-radius:7px;box-shadow:0 3px 9px #0003;pointer-events:auto}
+/* 名称与等宽延迟共用文字基线，再把整行放在标签中央。 */
+.pinlabel{
+  position:absolute;white-space:nowrap;left:var(--x);top:var(--y);transform:translateY(-50%);
+  display:grid;grid-auto-flow:column;align-items:baseline;align-content:center;width:max-content;
+  height:24px;gap:6px;padding:0 7px;font-size:11px;line-height:1.3;font-weight:600;color:#f7faff;
+  background:#060e1cd9;backdrop-filter:blur(10px);border:1px solid #afc8f345;border-radius:6px;box-shadow:0 3px 9px #0003;pointer-events:auto
+}
 /* 移动时让可见标签在深度为零的平面上合成，避免文字慢速上移时吸附到整像素。 */
 #pins.moving .pin:not(.quiet){perspective:1000px}
 #pins.moving .pin:not(.quiet) .pinlabel{
   left:0;top:0;translate:var(--x) var(--y);will-change:translate
 }
-.pinlabel b{font:500 12px var(--mono);color:var(--tone);letter-spacing:-.4px}
-.pin.ok .pinlabel b{min-width:8ch;text-align:right}
+.pinlabel b{min-width:0;font-family:var(--mono);font-weight:500;color:var(--tone);letter-spacing:-.4px}
+.pin.down .pinlabel b{font-family:var(--sans);font-weight:700}
 .pin:not(.ok) .pinlabel{border-color:color-mix(in srgb,var(--tone) 60%,transparent)}
 .pin:hover .pinlabel,.pin.highlight .pinlabel,.pin:focus-visible .pinlabel{border-color:var(--tone);background:#071322}
-.pin .leader{position:absolute;left:13px;top:13px;width:var(--len);transform-origin:0 50%;transform:rotate(var(--angle));height:1px;background:linear-gradient(90deg,transparent 5px,#e2f4ffbf 7px,#e2f4ff66);z-index:-1}
-.pin.quiet:not(:hover,:focus-visible,.highlight) :is(.pinlabel,.leader){display:none}
+.pin .leader{position:absolute;left:13px;top:13px;width:var(--len);transform-origin:0 50%;transform:rotate(var(--angle));height:1px;background:linear-gradient(90deg,transparent 5px,#e2f4ffbf 7px,#e2f4ff66);z-index:-1;pointer-events:none}
+.pin.quiet:not(:hover,:focus-visible,.highlight) :is(.pinlabel,.leader){visibility:hidden;pointer-events:none}
 .pin.dim:not(:hover,:focus-visible){opacity:.35}
-.modes,#tools{position:absolute;z-index:4;right:7.1%;background:#0c131fd9;border:1px solid #ffffff26;backdrop-filter:blur(15px);box-shadow:0 4px 20px #0002;border-radius:10px;color:var(--muted)}
+/* 平面地图只在离线和交互时描外圈，保留原来的点击范围。 */
+.flat .pin .dot:after{display:none;animation:none;inset:3px;background:none;opacity:.55}
+.flat .pin:is(.down,:hover,.highlight,:focus-visible) .dot:after{display:block}
+.flat .pinlabel{background:#060d19;backdrop-filter:none}
+.flat .pin .leader{background:linear-gradient(90deg,transparent 6px,#cfeaffdf 7px,#cfeaff99);box-shadow:0 1px 3px #030711aa}
+.flat .pin:is(.down,:hover,.highlight,:focus-visible) .leader{background:linear-gradient(90deg,transparent 6px,var(--tone) 8px)}
+[data-theme=dark] .flat .pin.ok{--tone:#64edd0}
+[data-theme=dark] .flat .pin.down{--tone:#ff9187}
+[data-theme=dark] .flat .pin.ok .dot{background:#56e8c9;border-color:#001f2b;box-shadow:0 0 0 1px #79ffd7,0 0 5px 1px #0a2536,0 0 13px 2px #48edc778}
+[data-theme=dark] .flat .pin.down .dot{background:#ff8a7e;border-color:#4e1320;box-shadow:0 0 0 1px #ff9988,0 0 1px 3px #380d15bd,0 0 14px 5px #ff473ca8}
+[data-theme=dark] .flat .pin.down .pinlabel{background:#1b0c16;border-color:#ff7b70e8}
+.modes,#tools,.regionNav,#backToTop{background:#0c131fd9;border:1px solid #ffffff26;backdrop-filter:blur(15px);box-shadow:0 4px 20px #0002;border-radius:10px;color:var(--muted)}
+.modes,#tools,.regionNav{position:absolute;z-index:4;right:7.1%}
+#backToTop{
+  position:fixed;z-index:5;right:max(12px,(100% - var(--max))/2 - 56px,env(safe-area-inset-right));
+  bottom:calc(18px + env(safe-area-inset-bottom));width:40px;height:40px;color:var(--ink)
+}
+#backToTop svg{width:20px;height:20px}
+#backToTop:hover{color:var(--rx);border-color:var(--rx)}
+.regionNav{display:flex;top:28px;right:auto;left:7.1%;padding:3px;max-width:calc(86% - 90px);font-size:12px;font-weight:600}
+.regionNav button{height:30px;padding:0 9px;gap:6px;border-radius:7px}
+.regionNav button:hover{color:var(--rx);background:color-mix(in srgb,var(--rx) 9%,transparent)}
+.regionBack{flex:none;order:-1}
+.regionNav:before{content:"";width:1px;height:16px;align-self:center;background:color-mix(in srgb,currentColor 30%,transparent)}
+.regionList{min-width:0;color:var(--ink)}
+.regionList span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.regionList b{font:500 12px var(--mono);color:var(--rx)}
+.regionList svg{color:var(--muted)}
+#space.expanded #earth{cursor:default;touch-action:auto}
 .modes{top:28px}
 .modes{display:flex;padding:3px;gap:2px}
 .modes button{width:34px;height:30px;border-radius:7px}
@@ -125,14 +176,14 @@ select option{background:#131b28}
 .offlineVeil>span{display:grid;gap:6px;background:#141b28c9;padding:12px 19px;border-radius:40px;box-shadow:0 0 25px 17px #141b28c9}
 .offlineVeil strong{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--down)}
 .offlineVeil small{font-size:12px;color:#b1c0d3}
-.probeGrid{margin-top:13px;padding-top:12px;border-top:1px solid #ffffff16;row-gap:9px}
+.probeGrid{--stripHeight:8px;margin-top:13px;padding-top:12px;border-top:1px solid #ffffff16;row-gap:9px}
 .probe{width:100%;display:block;min-width:0;line-height:16px;position:relative}
 .probe:before{position:absolute;content:'';inset:-4px -5px;border-radius:5px;pointer-events:none}
 .probe:hover:before,.probe:focus-visible:before{background:#ffffff0b}
 .probeHead{font-size:11.5px;color:#b7c3d4;white-space:nowrap;gap:2px}
 .probeHead>span{overflow:hidden;text-overflow:ellipsis}
 .probeHead strong{font:11.5px/16px var(--mono);letter-spacing:-.32px;color:var(--shade)}
-.strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:8px;margin-top:4px}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:var(--stripHeight);margin-top:4px}
 .low{--shade:var(--ok)}
 .mid{--shade:var(--slow)}
 .high,.timeout{--shade:var(--down)}
@@ -157,6 +208,16 @@ select option{background:#131b28}
 .probeGrid[data-layout=rows][data-style=blocks] .probeHead{display:contents}
 .probeGrid[data-layout=rows][data-style=blocks] strong{grid-area:1/3;text-align:right}
 .probeGrid[data-layout=rows] .strip{margin:0;height:12px;grid-area:1/2}
+/* 卡片并排且延迟列数不同时，共用分隔线位置，单列色块也放在线路名下方。 */
+@media(min-width:626px){
+  #cards:has(.probeGrid[data-layout=grid]):has(.probeGrid[data-layout=rows]) .nodeCard{
+    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span 2;row-gap:0;align-items:start
+  }
+  #cards:has(.probeGrid[data-layout=grid]) .probeGrid[data-layout=rows][data-style=blocks] .probe{display:block}
+  #cards:has(.probeGrid[data-layout=grid]) .probeGrid[data-layout=rows][data-style=blocks] .probeHead{display:flex}
+  #cards:has(.probeGrid[data-layout=grid]) .probeGrid[data-layout=rows] .strip{height:var(--stripHeight);margin-top:4px}
+  #cards:has(.probeGrid[data-layout=grid]) .probeGrid[data-layout=rows] .strip b{max-width:18px}
+}
 .probeGrid[data-style=chart]{--ok:#a1c091;--slow:#dcb062;--down:#e58a6c;row-gap:4px;column-gap:16px}
 .curveLegend .probeHead{min-height:18px;gap:3px}
 .curveLegend .probeHead>span:first-child{color:var(--curve)}

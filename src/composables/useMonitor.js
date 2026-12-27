@@ -228,7 +228,7 @@ export function createMonitor() {
     site.loading = true
     site.error = null
     try {
-      site.config = await site.api.config()
+      site.config = shallowReactive(await site.api.config())
       if (epoch !== generation || !visible) return
       if (active.value.page === 'home') {
         await dashboard(site)
@@ -270,6 +270,11 @@ export function createMonitor() {
     hours.value = 0.167
     points.value = []
     for (const site of forPage()) void start(site, generation)
+    // 直达其他站点的详情时，已登录主站的管理员也需要读取站点级的位置覆盖。
+    const primary = sources[0]
+    if (target?.page === 'server' && target.source && !primary.config && primary.http.loggedIn()) {
+      primary.api.config().then(config => { primary.config = shallowReactive(config) }).catch(() => {})
+    }
   }
 
   function visibility() {
@@ -312,5 +317,6 @@ export function createMonitor() {
   }
 
   return { sources, active, source, detail, points, hours, events, historyError, historyLoading,
-    rows, stats, navigate, selectHours, resume, retryVerification, destroy, forPage }
+    rows, stats, navigate, selectHours, resume, retryVerification, destroy, forPage,
+    loadPrimaryRows: () => dashboard(sources[0]) }
 }

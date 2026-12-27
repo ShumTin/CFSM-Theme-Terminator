@@ -1,11 +1,11 @@
 #regionButton,#regionPicker{
   --regionSurface:#121c2a;--regionSoft:#0b1420;--regionLine:#2a394e;--regionInk:#eef4fd;--regionMuted:#9caec5;
-  --regionTint:#183552;--regionActive:#84c2ff;--regionEdge:#305d86;--regionHover:#1d2a3d;--regionAction:#83c3ff;--regionOnAction:#0a2037;
+  --regionTint:#183552;--regionActive:#84c2ff;--regionEdge:#305d86;--regionHover:#1d2a3d;
   background:var(--regionSurface);color:var(--regionInk);border:1px solid var(--regionLine)
 }
 [data-theme=light] :is(#regionButton,#regionPicker){
   --regionSurface:var(--paper);--regionSoft:var(--bg);--regionLine:var(--line);--regionInk:var(--ink);--regionMuted:var(--faint);
-  --regionTint:#eaf4ff;--regionActive:#235d9e;--regionEdge:#b3d3fa;--regionHover:var(--hover);--regionAction:#235e9f;--regionOnAction:#fff
+  --regionTint:#eaf4ff;--regionActive:#235d9e;--regionEdge:#b3d3fa;--regionHover:var(--hover)
 }
 #regionButton{height:34px;flex:none;padding:0 10px;border-radius:9px;font-size:13px;font-weight:500}
 #regionButton:hover{border-color:var(--regionMuted)}
@@ -29,7 +29,9 @@
 .regionSearch svg{width:14px;height:14px}
 .regionSearch input{width:100%;min-width:0;outline:none;appearance:none;color:var(--regionInk)}
 .regionSearch input::placeholder{color:var(--regionMuted)}
-.regionClose{display:none}
+.regionClose{width:28px;height:32px;color:var(--regionMuted);border-radius:8px}
+.regionClose svg{width:18px;height:18px}
+.regionClose:hover{background:var(--regionHover);color:var(--regionInk)}
 .regionBody,.regionEmpty{height:calc(var(--regionRows) * (var(--regionRow) + 4px) - 4px);min-height:0;display:grid}
 .regionEmpty{place-items:center;color:var(--regionMuted)}
 .regionBody{grid-template-columns:101px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px}
@@ -50,13 +52,14 @@
 #regionPicker .flag{width:18px;height:14px;border-radius:2px;box-shadow:0 0 0 1px #899cb322;flex:none}
 .regionChoices button svg:last-child{height:14px;width:14px;stroke-width:2.6}
 .regionFoot{flex:none;gap:15px;border-top:1px solid var(--regionLine);padding-top:13px;margin-top:14px}
-.regionChips{flex:1;min-width:0;gap:6px}
+.regionChips{flex:1;min-width:0;gap:6px;height:36px}
 .regionChips button{flex:none;font-size:12px;gap:5px;border:1px solid var(--regionLine);border-radius:7px;height:28px;padding:0 7px;background:var(--regionSoft);max-width:100%;outline-offset:-2px}
 .regionChips button svg:last-child{color:var(--regionMuted);width:13px;height:13px}
 .regionClear{color:var(--regionMuted);font-size:12px}
-.regionApply{font-weight:600;color:var(--regionOnAction);background:var(--regionAction);padding:0 13px;height:34px;border-radius:9px}
-.regionApply:hover{color:var(--regionOnAction);background:color-mix(in srgb,var(--regionAction) 90%,var(--regionInk))}
+.regionCount{white-space:nowrap;font-size:12px;color:var(--regionMuted);border-left:1px solid var(--regionLine);padding-left:14px}
+.regionCount b{font:500 13px var(--mono);color:var(--regionActive);margin-left:3px}
 @media(min-width:761px){
+  .regionSearch{margin-left:auto}
   .regionSearch:not(:lang(zh)){width:238px}
 }
 @media(max-width:760px){
@@ -74,8 +77,6 @@
   .regionSearch{flex:1;margin-left:10px}
   .regionSearch input{font-size:16px}
   .regionSearch input::placeholder{font-size:12px}
-  .regionClose{display:flex;width:28px;height:32px;color:var(--regionMuted)}
-  .regionClose svg{width:18px;height:18px}
   .regionBody{grid-template-columns:86px minmax(0,1fr);gap:8px}
   .regionBody:not(:lang(zh)){grid-template-columns:106px minmax(0,1fr)}
   .regionBody:not(:lang(zh)) button{gap:4px;padding-inline:5px}
@@ -85,7 +86,6 @@
   .regionBody small{font-size:11px}
   .regionChoices button svg:last-child{width:12px;height:12px}
   .regionFoot{gap:13px;padding-top:14px}
-  .regionApply{height:40px}
 }
 @media(max-width:409px){
   .regionBody:not(:lang(zh)) .regionChoices{grid-template-columns:minmax(0,1fr)}
@@ -104,6 +104,11 @@
   .regionContinents{padding-right:5px}
   .regionBody button{gap:4px;padding:0 4px}
   .regionFoot{gap:8px}
-  .regionApply{padding-inline:9px}
+  .regionCount{padding-left:8px}
   .regionChips button{padding-inline:5px;gap:3px}
+}
+@media(max-width:359px){
+  .regionBody:lang(zh) .regionChoices button{gap:3px;padding-inline:3px}
+  #regionPicker .regionChoices .flag{width:16px;height:12px}
+  .regionChoices button svg:last-child{width:10px;height:10px}
 }

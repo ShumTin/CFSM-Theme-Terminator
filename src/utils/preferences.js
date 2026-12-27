@@ -7,14 +7,13 @@ export const defaults = Object.freeze({
   show_total: true, show_spend: true, show_value: true, show_expiry: true,
   show_ping: true, show_visitor: true, auto_rotate: true,
   theme: 'auto', hero_peak: 'mem', primary_currency: 'CNY', speed_unit: 'Mbps',
-  empty_ping_mode: 'auto', projection: 'globe', labels: null, layout: 'cards',
+  projection: 'globe', labels: null, layout: 'cards',
   ping_layout: 'auto', ping_style: 'blocks', ping_probes: ''
 })
 
 const available = {
   theme: ['auto', 'dark', 'light'], hero_peak: ['cpu', 'mem', 'net'],
   primary_currency: ['CNY', 'USD'], speed_unit: ['Mbps', 'bytes'],
-  empty_ping_mode: ['auto', 'compact', 'info', 'placeholder'],
   projection: ['globe', 'map'], labels: ['auto', 'all', 'off'],
   layout: ['cards', 'list'], ping_layout: ['auto', 'grid', 'rows'], ping_style: ['blocks', 'chart', 'compact']
 }
@@ -47,9 +46,38 @@ export function readOptions(input) {
 
 export function themeOptions(raw, changed) {
   const original = isRecord(raw) ? raw : {}
-  const previous = isRecord(original.terminator) ? original.terminator : {}
+  const previous = isRecord(original.terminator) ? original.terminator : readOptions(original)
+  // 旧配置直接把显示偏好和地图设置放在根层，首次写入时一起迁入主题。
+  if (!isRecord(original.terminator)) {
+    for (const key of ['custom_coordinates', 'hub_location']) {
+      if (Object.hasOwn(original, key)) previous[key] = original[key]
+    }
+  }
   const terminator = { ...previous, ...readOptions(changed) }
   // 重置时移除站点指定的模式，让每台设备重新使用自己的默认值。
   if (changed?.labels === null) delete terminator.labels
   return { ...original, terminator }
+}
+
+export function siteOptions(config) {
+  const raw = config?.theme_options
+  return isRecord(raw?.terminator) ? raw.terminator : raw
+}
+
+// 接口整份替换主题配置，自动同步与手动保存必须在上一笔完成后合并最新内容。
+export function createThemeWriter() {
+  const pending = new WeakMap()
+  return function write(target, merge) {
+    const previous = pending.get(target) ?? Promise.resolve()
+    const task = previous.then(async () => {
+      const body = merge(target.config.theme_options)
+      const result = await target.api.save(body)
+      const accepted = result.theme_options ?? body
+      if (!isRecord(accepted?.terminator)) throw new Error('主题设置响应无效')
+      target.config.theme_options = accepted
+      return accepted
+    })
+    pending.set(target, task.catch(() => {}))
+    return task
+  }
 }

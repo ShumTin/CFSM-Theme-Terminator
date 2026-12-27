@@ -51,11 +51,29 @@ body[data-tab=overview]{min-height:calc(100dvh + var(--statusScroll,0px))}
 #billingStats:has(>[hidden]) .statValue{margin:0 0 0 auto;font-size:18px}
 #billingStats:has(>[hidden]) .statNote{margin-top:0}
 /* 地球画布的边缘直接透出页面背景，节点标签和控件不参与渐隐。 */
-#space:not(.flat) #earth{
-  mask-image:linear-gradient(transparent,#000 5%,#000 64%,#000e 72%,#0008 83%,#0002 94%,transparent),
+#space{--unfold:0;--spread:clamp(0,(var(--unfold) - .16)*1.6,1)}
+#space.flat{--unfold:1}
+#space:not(.flat) .earth2d,#space.unfolding .earth2d{
+  --fade:linear-gradient(transparent,#000 5%,#000 64%,#000e 72%,#0008 83%,#0002 94%,transparent),
     radial-gradient(ellipse 50% 118% at 50% 100%,#000 79%,transparent);
-  mask-composite:intersect;
+  mask-image:var(--fade);mask-composite:intersect
 }
+/* 下沿随着海面淡出逐步松开，已铺平的地图不叠加遮罩。 */
+#space.unfolding .earth2d{
+  --clear:clamp(0,(var(--unfold) - .37)*2,1);
+  --edge:clamp(0,(var(--unfold) - .72)*5,1);
+  mask-image:linear-gradient(rgb(0 0 0 / var(--clear)) 72%,rgb(0 0 0 / var(--edge))),var(--fade);
+  mask-composite:add,intersect
+}
+#space.unfolding #earth{cursor:default;touch-action:auto}
+#space.unfolding{--info:clamp(0,1 - var(--unfold)*9,1)}
+#space.unfolding.flat{--info:clamp(0,(var(--unfold) - .82)/.18,1)}
+#space.unfolding :is(.pinlabel,.leader,.mapLinks,#tools),#space.unfolding .cluster:after{opacity:var(--info)}
+#space.unfolding .pinlabel{backdrop-filter:none;box-shadow:none}
+#space.unfolding .pin .leader{background:#cfeaffbb;box-shadow:none;clip-path:inset(0 0 0 6px)}
+[data-theme=light] #space.unfolding .pin .leader{background:#526b90}
+#space.unfolding #pins{overflow:hidden}
+#space.unfolding:not(.flat) .pin.ok .dot:after{opacity:clamp(0,.72 - var(--unfold)*1.6,.72)}
 #overviewMain[hidden]+#space{left:0;right:0}
 body.noGlobe #overviewStage{min-height:0}
 body.noGlobe #overviewMain{width:100%}
@@ -70,7 +88,7 @@ body[data-tab=overview] #hero:not([hidden])+#list .bar{margin-top:15px}
 .emptyProbes .traceLine:last-child{stroke-dasharray:4 3}
 @media(min-width:761px){
   #overviewMain[hidden]+#space :is(.modes,#tools){right:0}
-  #overviewMain:not([hidden])+#space.flat{left:calc(var(--summaryWidth) + 1%)}
+  #overviewMain:not([hidden])+#space{left:calc(var(--summaryWidth) - 3% + 4% * var(--spread))}
 }
 @media(min-width:761px) and (max-height:820px){
   #overviewMain{padding:13px 0}

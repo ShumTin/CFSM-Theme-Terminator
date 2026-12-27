@@ -15,6 +15,7 @@ import './styles/settings.css'
 import './styles/light.css'
 import './styles/motion.css'
 import './styles/theme.css'
+import './styles/locations.css'
 
 function syncPill(element, binding) {
   selectSegment(element, button => button.dataset.value === String(binding.value))

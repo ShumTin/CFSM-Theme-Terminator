@@ -103,7 +103,10 @@ body[data-tab=detail] main{background:radial-gradient(ellipse 56% 320px at 75% 2
 .pingTask b{font:12px var(--mono),var(--sans);margin-left:auto;color:var(--series)}
 .pingTask small{font-size:11px;color:#95a7be;border-left:1px solid #ffffff18;padding-left:9px}
 .pingTask .hasLoss{color:var(--down)}
-.lossStrip{display:flex;gap:1px;margin:19px 17px 0 58px}
+.lossRows{position:relative;display:grid;grid-template-columns:fit-content(25%) minmax(0,1fr);align-items:center;gap:4px 10px;margin:16px 8px 0 0}
+.lossLabel{min-width:54px;max-width:10em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--label)}
+.lossLabel:before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--series);vertical-align:1px}
+.lossStrip{display:flex;gap:1px}
 .lossStrip i{height:8px;border-radius:1.5px;background:#344258;position:relative}
 .lossStrip i:after{position:absolute;content:"";inset:-4px 0}
 .lossStrip .clean{background:#237e72}
@@ -188,10 +191,10 @@ body[data-tab=detail] main{background:radial-gradient(ellipse 56% 320px at 75% 2
   .plotActions [role=switch]:not([hidden]):is(#showLoss,#cutPeak),.chartsBar:has(#showLoss:not([hidden])) #joinGaps{order:4;flex:1}
   .pingTasks{gap:7px}
   .pingTask{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;justify-items:start;padding:9px}
-  .pingTask span{grid-column:2/4}
+  .pingTask span{grid-column:2/4;justify-self:stretch;text-align:left}
   .pingTask b{grid-column:1/3;margin:0}
   .pingTask small{grid-column:3;border:none;padding:0}
-  .lossStrip{gap:.6px;margin:17px 8px 0 56px}
+  .lossRows{column-gap:6px;margin-top:13px}
   #detailChart{padding:21px 8px 25px 56px}
   #detailChart .graphPad{height:210px}
   #detailChart .plotX,#detailChart .plotY{font-size:10px}

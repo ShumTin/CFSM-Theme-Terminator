@@ -29,16 +29,23 @@
 [data-theme=light] .summaryLink:hover :is(.summaryNode,svg){color:var(--rx)}
 [data-theme=light] #trafficSum,[data-theme=light] #monthAmounts:not([hidden])+#lifetimeAmounts,[data-theme=light] #billingStats .statNote{color:var(--muted)}
 [data-theme=light] #peakValue.hot,[data-theme=light] .soon{color:var(--slow)}
+[data-theme=light] .mapGlow{stroke:#ffffff45;stroke-width:3}
+[data-theme=light] .mapRoute{stroke:#205d9eaf}
+[data-theme=light] .mapLinks .warn .mapRoute{stroke:#975005cc}
+[data-theme=light] .mapLinks .down .mapRoute{stroke:#be3851d9}
+[data-theme=light] .mapPulse{stroke:#0649a3}
+[data-theme=light] .mapHub{fill:#164887;stroke:#fff}
 [data-theme=light] .pin .dot{border-color:white;box-shadow:0 0 0 1.5px var(--tone),0 1px 8px #11364e57}
 [data-theme=light] .pin .dot:after{border-color:#ffffffde;background:#ffffff35;box-shadow:0 0 0 1px color-mix(in srgb,var(--tone) 43%,transparent)}
 [data-theme=light] .pin .leader{background:linear-gradient(90deg,transparent 5px,#fbfdff 7px,#fff9);box-shadow:0 1px 1px #18335266}
-[data-theme=light] .flat .pin .leader{background:linear-gradient(90deg,transparent 5px,#486a8a 7px,#6b88ac);box-shadow:none}
+[data-theme=light] .flat .pin .leader{background:linear-gradient(90deg,transparent 5px,#405b77 7px,#5d7896);box-shadow:0 0 2px white}
+[data-theme=light] .flat .pin:is(.down,:hover,.highlight,:focus-visible) .leader{background:linear-gradient(90deg,transparent 6px,var(--tone) 8px)}
 [data-theme=light] .pinlabel{background:#fffffff2;color:var(--ink);border-color:#ffffffed;box-shadow:0 1px 3px #1838591c,0 4px 14px #11335824}
-[data-theme=light] .flat .pinlabel{border-color:#c6d8e9}
+[data-theme=light] .flat .pinlabel{background:var(--paper);border-color:#c6d8e9}
 [data-theme=light] .pin.down .pinlabel{border-color:#f2a8b6;background:#fff6f7}
 [data-theme=light] .pin:is(:hover,.highlight,:focus-visible) .pinlabel{border-color:var(--tone);background:var(--paper)}
 [data-theme=light] .cluster:after{background:var(--paper)}
-[data-theme=light] .modes,[data-theme=light] #tools{background:#ffffffe8;border-color:#d2dfed;box-shadow:0 2px 10px #2442630e}
+[data-theme=light] .modes,[data-theme=light] #tools,[data-theme=light] .regionNav,[data-theme=light] #backToTop{background:#ffffffe8;border-color:#d2dfed;box-shadow:0 2px 10px #2442630e}
 [data-theme=light] #tools button+button{border-color:var(--line)}
 [data-theme=light] .modes [aria-pressed=true]{color:var(--action);--pill:var(--selected);--pill-shadow:none}
 

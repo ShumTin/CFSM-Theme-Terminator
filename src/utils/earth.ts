@@ -1,28 +1,30 @@
-import {geoNaturalEarth1,geoPath,geoGraticule10} from 'd3-geo'
+import {geoPath} from 'd3-geo'
 import type {GeoPermissibleObjects} from 'd3-geo'
 import {feature} from 'topojson-client'
 import atlas from 'world-atlas/land-110m.json'
 import night from '../assets/8k_earth_nightmap.jpg'
 import day from '../assets/2k_earth_daymap.jpg'
 import clouds from '../assets/2k_earth_clouds.jpg'
+import mapDay from '../assets/map-day.webp'
+import mapNight from '../assets/map-night.webp'
 import type {Station,Preferences} from './types'
+import type {RegionView} from './regionView'
 import {channel,createGlobeGL} from './earthGL'
+import {fitRegion,mapFrame} from './worldMap'
+import {drawUnfold,globePoint,unfoldFrame,unfoldPose} from './unfold'
+import type {UnfoldFrame} from './unfold'
 
 const rad = Math.PI/180
 export interface PixelLayer {data:Uint8Array,w:number,h:number}
+export type SurfaceImage=HTMLImageElement|ImageBitmap
 export interface Textures {readonly night:PixelLayer,readonly day:PixelLayer,readonly clouds:PixelLayer}
-export interface Atmosphere {layer:HTMLCanvasElement,flare?:HTMLCanvasElement,radius:number,theme:Preferences['theme']}
+export interface Atmosphere {layer:HTMLCanvasElement,flare?:HTMLCanvasElement,view:View,theme:Preferences['theme']}
 interface Position {x:number,y:number,depth:number}
 export interface View {cx:number,cy:number,r:number,tilt:number,lon:number,lat:number,w:number,h:number}
-type ShadePixel=(dst:Uint8ClampedArray,o:number,u:number,v:number,x:number,y:number,z:number)=>void
-interface MapColors {land:[string,string,string],ocean:string,edge:string,coast:string,grid:string}
-const mapColors:Record<Preferences['theme'],MapColors>={
-  dark:{land:['#425f85','#233d60','#172538'],ocean:'#0c1827',edge:'#43618b66',coast:'#81a7cd96',grid:'#98bfea2b'},
-  light:{land:['#bed4e9','#a2bfdc','#8aaecf'],ocean:'#e2edf9',edge:'#acc6e2',coast:'#769bbf',grid:'#577fa534'}
-}
+export type ShadePixel=(dst:Uint8ClampedArray,o:number,u:number,v:number,x:number,y:number,z:number)=>void
+const maps={dark:{src:mapNight,fill:'#254265'},light:{src:mapDay,fill:'#9ebeb9'}}
 export type Projection = 'globe'|'map'
 export const initial={lon:100,lat:-10,zoom:1}
-const sphere:GeoPermissibleObjects={type:'Sphere'}
 const land = feature(atlas as never,atlas.objects.land as never) as GeoPermissibleObjects
 function pixels(g:CanvasRenderingContext2D,y:number,w:number):PixelLayer{
   const h=w/2
@@ -38,19 +40,34 @@ function previewLayers(img:HTMLImageElement):Textures{
   g.drawImage(img,0,0)
   return {night:channel(pixels(g,0,w),0),day:pixels(g,w/2,w),clouds:channel(pixels(g,w,w),0)}
 }
-async function loadImage(url:string){
-  const img = new Image()
+async function loadImage(url:string):Promise<SurfaceImage>{
+  // 同源贴图在后台解码，避免切换时同步解码整张地图或高清地球。外部静态站沿用图片加载策略。
+  if(typeof createImageBitmap==='function'&&new URL(url,document.baseURI).origin===location.origin){
+    try{
+      const response=await fetch(url)
+      if(response.ok)return await createImageBitmap(await response.blob(),{premultiplyAlpha:'premultiply'})
+    }catch{
+      // 部分浏览器可显示图片，但不能直接从该文件创建位图。
+    }
+  }
+  const img=new Image()
   img.src=url
   await img.decode()
   return img
 }
-function texture(img:HTMLImageElement,max:number):PixelLayer{
+function texture(img:SurfaceImage,max:number):PixelLayer{
   const c=document.createElement('canvas')
-  c.width=Math.min(max,img.naturalWidth)
+  c.width=Math.min(max,img.width)
   c.height=c.width/2
   const g=c.getContext('2d',{willReadFrequently:true})!
   g.drawImage(img,0,0,c.width,c.height)
   return pixels(g,0,c.width)
+}
+// 地球只保留采样数据，读完即释放高清位图。地图还要直接绘制，保留到视图销毁。
+function globeTexture(img:SurfaceImage,max:number){
+  const layer=texture(img,max)
+  if('close' in img)img.close()
+  return layer
 }
 function stars(g:CanvasRenderingContext2D,v:View){
   let seed=7421
@@ -96,14 +113,6 @@ function sunrise(g:CanvasRenderingContext2D,v:View){
   g.scale(1,.013)
   glow(g,0,0,r*.61,[[0,'#ffefcbff'],[.19,'#ffb15e73'],[1,'#ff734700']])
   g.restore()
-}
-function globePoint(v:View,node:Station):Position {
-  const a=node.lat*rad,b=(node.lon-v.lon)*rad,p=v.lat*rad
-  const x=Math.sin(b)*Math.cos(a)
-  const y=Math.sin(p)*Math.cos(a)*Math.cos(b)-Math.cos(p)*Math.sin(a)
-  const depth=Math.sin(p)*Math.sin(a)+Math.cos(p)*Math.cos(a)*Math.cos(b)
-  const s=Math.sin(v.tilt),c=Math.cos(v.tilt)
-  return {x:v.cx+v.r*(x*c-y*s),y:v.cy+v.r*(x*s+y*c),depth}
 }
 function sample(layer:PixelLayer,u:number,v:number) {
   return ((layer.h*v)|0)*layer.w+((layer.w*u)|0)
@@ -181,7 +190,7 @@ function projectSurface(view:View,scale:number) {
     }
   }
   function matches(v:View,density:number){
-    return scale===density&&view.w===v.w&&view.h===v.h&&r===v.r&&lat===v.lat&&tilt===v.tilt
+    return scale===density&&view.w===v.w&&view.h===v.h&&cx===v.cx&&cy===v.cy&&r===v.r&&lat===v.lat&&tilt===v.tilt
   }
   function draw(lon:number,shade:ShadePixel,output:HTMLCanvasElement){
     const shift=lon/360
@@ -199,27 +208,13 @@ function projectSurface(view:View,scale:number) {
   }
   return {matches,draw}
 }
-function mapProjection(v:View){
-  const pad=Math.min(42,v.w*.06)
-  return geoNaturalEarth1().fitExtent([[pad,27],[v.w-pad,v.h-18]],sphere)
-}
-function world(g:CanvasRenderingContext2D,v:View,colors:MapColors){
-  const path=geoPath(mapProjection(v),g)
-  const grad=g.createLinearGradient(0,0,0,v.h)
-  grad.addColorStop(0,colors.land[0]);grad.addColorStop(.55,colors.land[1]);grad.addColorStop(1,colors.land[2])
-  g.beginPath();path(sphere);g.fillStyle=colors.ocean;g.fill()
-  g.strokeStyle=colors.edge;g.stroke()
-  g.beginPath();path(land);g.fillStyle=grad;g.fill()
-  g.lineWidth=.65;g.strokeStyle=colors.coast;g.stroke()
-  g.beginPath();path(geoGraticule10());g.lineWidth=.5;g.strokeStyle=colors.grid;g.stroke()
-}
 const skies={dark:sky,light:daySky}
 const surfaces={dark:nightSurface,light:daySurface}
 function skyLayer(view:View,ratio:number,draw:typeof sky){
   const layer=document.createElement('canvas')
   layer.width=Math.ceil(view.w*ratio)
   layer.height=Math.ceil(view.h*ratio)
-  const g=layer.getContext('2d')!
+  const g=layer.getContext('2d',{willReadFrequently:true})!
   g.scale(ratio,ratio)
   draw(g,view)
   return layer
@@ -228,21 +223,30 @@ export class Planet {
   mode:Projection='globe'
   theme:Preferences['theme']='dark'
   camera={...initial}
+  region?:RegionView
+  unfold?:number
+  private folded?:UnfoldFrame
+  private atlas?:{image:SurfaceImage,pixels:PixelLayer}
   private layers?:Textures
+  private waitingTextures:(()=>void)[]=[]
   private nightRequested=false
   private canvas=document.createElement('canvas')
   private surface=document.createElement('canvas')
   private gpu:ReturnType<typeof createGlobeGL>=null
   private grid?:ReturnType<typeof projectSurface>
+  private map!:ReturnType<typeof mapFrame>
+  private mapImages:Partial<Record<Preferences['theme'],SurfaceImage>>={}
+  private mapRequests:Partial<Record<Preferences['theme'],Promise<SurfaceImage|undefined>>>={}
   private sky?:Atmosphere
   private view!:View
   private disposed=false
   constructor(private stage:HTMLElement,private positions:()=>void){
+    this.canvas.className='earth2d'
     this.surface.addEventListener('webglcontextlost',this.onLost)
     this.surface.addEventListener('webglcontextrestored',this.onRestored)
   }
   get accelerated(){
-    return !!this.gpu&&this.stage.dataset.ready==='yes'
+    return !!this.gpu
   }
   private connect(){
     try{this.gpu=createGlobeGL(this.surface)}
@@ -251,7 +255,7 @@ export class Planet {
   private onLost=(event:Event)=>{
     event.preventDefault()
     this.gpu=null
-    if(this.mode==='globe')this.paint()
+    this.paint()
   }
   private onRestored=()=>{
     this.connect()
@@ -259,6 +263,8 @@ export class Planet {
   }
   dispose(){
     this.disposed=true
+    this.finishUnfold()
+    for(const image of Object.values(this.mapImages))if(image&&'close' in image)image.close()
     this.surface.removeEventListener('webglcontextlost',this.onLost)
     this.surface.removeEventListener('webglcontextrestored',this.onRestored)
     this.gpu?.dispose()
@@ -270,25 +276,30 @@ export class Planet {
     this.stage.dataset.ready='preview'
     if(this.mode==='globe')this.paint()
   }
-  private nightTexture(img:HTMLImageElement){
+  private nightTexture(img:SurfaceImage){
     const size=Math.min(this.gpu?.limit??5120,innerWidth<640?2560:5120)
-    return channel(texture(img,size),0)
+    return channel(globeTexture(img,size),0)
   }
   private async prepareSurface(){
     // 高清图并行下载，先让浏览器把首屏预览提交到屏幕，再创建 WebGL 上下文。
     await new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
-    if(!this.disposed)this.connect()
+    if(!this.disposed&&!this.gpu)this.connect()
+  }
+  // 下载可以和切换并行。读取大图像素、替换球面和上传纹理要等最后一帧已经提交。
+  private waitForTransition(){
+    if(!this.disposed&&this.unfold!=null)return new Promise<void>(resolve=>this.waitingTextures.push(resolve))
   }
   async load(){
     this.nightRequested=this.theme==='dark'||!this.layers
     const [land,cloud,lights]=await Promise.all([
       loadImage(day),loadImage(clouds),this.nightRequested?loadImage(night):null,this.prepareSurface()
     ])
+    await this.waitForTransition()
     if(this.disposed)return
     const size=Math.min(this.gpu?.limit??2048,innerWidth<640?1536:2048)
     this.layers={
-      day:texture(land,size),
-      clouds:channel(texture(cloud,size),0),
+      day:globeTexture(land,size),
+      clouds:channel(globeTexture(cloud,size),0),
       night:lights?this.nightTexture(lights):this.layers!.night
     }
     this.stage.dataset.ready='yes'
@@ -297,21 +308,44 @@ export class Planet {
   async refineNight(){
     if(this.nightRequested||!this.layers||this.stage.dataset.ready!=='yes')return
     this.nightRequested=true
-    const img=await loadImage(night)
-    if(this.disposed)return
-    this.layers={...this.layers,night:this.nightTexture(img)}
-    if(this.mode==='globe'&&this.theme==='dark')this.paint()
+    try{
+      const img=await loadImage(night)
+      await this.waitForTransition()
+      if(this.disposed)return
+      this.layers={...this.layers,night:this.nightTexture(img)}
+      if(this.mode==='globe'&&this.theme==='dark')this.paint()
+    }catch(error){
+      this.nightRequested=false
+      throw error
+    }
   }
   private layout():View {
     const w=this.stage.clientWidth,h=this.stage.clientHeight
     const {zoom,lon,lat}=this.camera
     const radius=Math.min(w*.434,h*.936)
-    return {cx:w*.51,cy:h*.49+radius*.53*zoom,r:radius*zoom,tilt:-.23,lon,lat,w,h}
+    const view={cx:w*.51,cy:h*.49+radius*.53*zoom,r:radius*zoom,tilt:-.23,lon,lat,w,h}
+    if(this.region){
+      // 走较短的经度方向，保留原相机，退出地区后可回到原先的角度和倍率。
+      const t=this.region.progress
+      const target={...view,cx:0,cy:0,r:1,tilt:0,lon:this.region.lon,lat:this.region.lat-36}
+      const {points}=this.region
+      if(points.some(point=>globePoint(target,point).depth<.1))target.lat=this.region.lat
+      const bounds=fitRegion(points.map(point=>globePoint(target,point)),w,h,h*.68/(14*rad))
+      view.lon+=((this.region.lon-lon+540)%360-180)*t
+      view.lat+=(target.lat-lat)*t
+      view.r+=(bounds.scale-view.r)*t
+      view.tilt*=1-t
+      view.cx+=(w/2-view.r*bounds.x-view.cx)*t
+      view.cy+=(h/2-view.r*bounds.y-view.cy)*t
+    }
+    return view
   }
   locate(node:Station):Position{
-    if(this.mode==='globe') return globePoint(this.view,node)
-    const [x,y]=mapProjection(this.view)([node.lon,node.lat])!
-    return {x,y,depth:1}
+    if(this.folded)return this.folded.locate(node)
+    return this.mode==='map'?this.map.locate(node):globePoint(this.view,node)
+  }
+  get mapTarget(){
+    if(this.folded&&this.mode==='map')return this.map
   }
   paint(){
     if(this.disposed||!this.stage.isConnected)return
@@ -322,7 +356,9 @@ export class Planet {
     if(previous?.r!==r||previous.cx!==cx||previous.cy!==cy){
       this.stage.style.setProperty('--globe-hit',`circle(${r}px at ${cx}px ${cy}px)`)
     }
-    if(this.mode==='map')this.drawMap()
+    this.folded=undefined
+    if(this.unfold!=null&&this.layers)this.drawTransition(this.unfold,this.layers)
+    else if(this.mode==='map')this.drawMap(this.region)
     else if(this.layers)this.drawGlobe(this.layers)
     else return
     this.positions()
@@ -339,24 +375,119 @@ export class Planet {
   private show(canvas:HTMLCanvasElement){
     if(this.stage.firstChild!==canvas)this.stage.replaceChildren(canvas)
   }
-  private drawMap(){
+  loadMap(){
+    const theme=this.theme
+    return this.mapRequests[theme]??=loadImage(maps[theme].src).then(image=>{
+      if(this.disposed){
+        if('close' in image)image.close()
+        return
+      }
+      this.mapImages[theme]=image
+      if(this.mode==='map'&&this.theme===theme)this.paint()
+      return image
+    },()=>{
+      // 空闲预加载失败后，用户主动切换时仍可以重新请求。
+      this.mapRequests[theme]=undefined
+      return undefined
+    })
+  }
+  async prepareUnfold(){
+    const image=await this.loadMap()
+    if(this.disposed||!image||image!==this.mapImages[this.theme])return false
+    // 高清贴图尚未到达时也能用预览图开始合拢。预热只操作离屏画布，不替换正在显示的地图。
+    if(!this.gpu&&this.stage.dataset.ready==='preview')this.connect()
+    if(this.gpu&&image.width<=this.gpu.limit){
+      this.gpu.prepareAtlas(image)
+      if(this.layers&&this.mode==='map'&&this.stage.firstChild!==this.surface){
+        this.view=this.layout()
+        if(this.gpu.upload(this.layers,this.atmosphere(this.density(1710000)))){
+          this.gpu.drawMap(this.view,this.map,image)
+        }
+      }
+    }else this.mapPixels(image)
+    return true
+  }
+  private mapPixels(image:SurfaceImage){
+    if(this.atlas?.image!==image){
+      const width=Math.min(1440,Math.max(1024,Math.round(this.stage.clientWidth/2)*2))
+      this.atlas={image,pixels:texture(image,width)}
+    }
+    return this.atlas.pixels
+  }
+  finishUnfold(){
+    this.unfold=undefined
+    this.folded=undefined
+    for(const resume of this.waitingTextures.splice(0))setTimeout(resume,0)
+  }
+  private drawTransition(progress:number,layers:Textures){
+    const anchor=this.region&&{...this.region,...globePoint(this.view,this.region)}
+    const {sphere,spread}=unfoldPose(this.view,progress)
+    this.view=sphere
+    if(!spread){
+      this.drawGlobe(layers)
+      return
+    }
+    const map=this.map=mapFrame(sphere.w,sphere.h,innerWidth,this.region)
+    this.folded=unfoldFrame(sphere,map,spread,anchor)
+    const image=this.mapImages[this.theme]!
+    if(this.gpu&&image.width<=this.gpu.limit){
+      try{
+        const sky=this.sky?.theme===this.theme?this.sky:this.atmosphere(this.density(1710000))
+        this.gpu.unfold(sphere,layers,sky,this.folded,image)
+        this.show(this.surface)
+        return
+      }catch{
+        this.gpu.dispose()
+        this.gpu=null
+      }
+    }
+    drawUnfold(this.folded,sphere,surfaces[this.theme](layers),this.mapPixels(image),this.canvas)
+    if(this.folded.air>0){
+      const sky=this.sky?.theme===this.theme?this.sky:this.atmosphere(this.canvas.width/sphere.w)
+      this.addSky(sky,this.folded.air)
+    }
+    this.show(this.canvas)
+  }
+  private drawMap(region?:RegionView){
     const v=this.view
+    const map=this.map=mapFrame(v.w,v.h,innerWidth,region)
+    const image=this.mapImages[this.theme]
+    if(this.stage.firstChild===this.surface&&this.gpu&&image&&image.width<=this.gpu.limit){
+      try{
+        this.gpu.drawMap(v,map,image)
+        return
+      }catch{
+        // 地图仍可直接绘制在二维画布上。
+      }
+    }
     const ratio=Math.max(1,Math.min(devicePixelRatio,2))
-    this.canvas.width=Math.round(v.w*ratio)
-    this.canvas.height=Math.round(v.h*ratio)
+    const width=Math.round(v.w*ratio),height=Math.round(v.h*ratio)
+    if(this.canvas.width!==width)this.canvas.width=width
+    if(this.canvas.height!==height)this.canvas.height=height
     const g=this.canvas.getContext('2d')!
-    g.scale(ratio,ratio)
-    world(g,v,mapColors[this.theme])
+    g.setTransform(ratio,0,0,ratio,0,0)
+    g.clearRect(0,0,v.w,v.h)
+    if(image){
+      g.imageSmoothingQuality='high'
+      g.drawImage(image,map.x,map.y,map.width,map.height)
+    }else{
+      void this.loadMap()
+      // 加载中或加载失败时只填充陆地，海洋始终透出页面背景。
+      g.beginPath()
+      geoPath(map.projection,g)(land)
+      g.fillStyle=maps[this.theme].fill
+      g.fill()
+    }
     this.show(this.canvas)
   }
   private atmosphere(ratio:number){
     const v=this.view,sky=this.sky
     if(sky&&sky.layer.width===Math.ceil(v.w*ratio)&&sky.layer.height===Math.ceil(v.h*ratio)&&
-      sky.radius===v.r&&sky.theme===this.theme)return sky
+      sky.view.r===v.r&&sky.view.cx===v.cx&&sky.view.cy===v.cy&&sky.theme===this.theme)return sky
     return this.sky={
       layer:skyLayer(v,ratio,skies[this.theme]),
       flare:this.theme==='dark'?skyLayer(v,ratio,sunrise):undefined,
-      radius:v.r,theme:this.theme
+      view:v,theme:this.theme
     }
   }
   private density(budget:number){
@@ -366,7 +497,7 @@ export class Planet {
   }
   private drawGlobe(layers:Textures){
     const v=this.view
-    if(this.gpu&&this.accelerated){
+    if(this.gpu){
       const ratio=Math.min(this.density(1710000),this.gpu.limit/Math.max(v.w,v.h))
       try{
         this.show(this.surface)
@@ -383,9 +514,14 @@ export class Planet {
     const sky=this.atmosphere(ratio)
     if(!this.grid?.matches(v,ratio))this.grid=projectSurface(v,ratio)
     this.grid.draw(v.lon,surfaces[this.theme](layers),this.canvas)
+    this.addSky(sky,1)
+    this.show(this.canvas)
+  }
+  private addSky(sky:Atmosphere,opacity:number){
     const g=this.canvas.getContext('2d')!
     g.save()
-    g.setTransform(1,0,0,1,0,0)
+    g.setTransform(this.canvas.width/sky.layer.width,0,0,this.canvas.height/sky.layer.height,0,0)
+    g.globalAlpha=opacity
     g.globalCompositeOperation='destination-over'
     g.drawImage(sky.layer,0,0)
     if(sky.flare){
@@ -393,6 +529,5 @@ export class Planet {
       g.drawImage(sky.flare,0,0)
     }
     g.restore()
-    this.show(this.canvas)
   }
 }

@@ -7,8 +7,9 @@ import { t } from '../utils/language.js'
 import OptionRow from './OptionRow.vue'
 import ProbePicker from './ProbePicker.vue'
 
-const { options, saved, flush, reset } = useTheme()
-const { source } = useMonitor()
+const { options, flush, reset, locations } = useTheme()
+const { canEdit, choices } = locations
+const { detail } = useMonitor()
 const dialog = ref()
 const opened = ref(false)
 const summary = computed(() => ({
@@ -32,6 +33,11 @@ function close() {
   dialog.value.close()
   opened.value = false
   flush()
+}
+function editLocations() {
+  close()
+  document.getElementById('prefs')?.focus({ preventScroll: true })
+  locations.open(locations.publicNode(detail.value) ? detail.value : choices.value[0])
 }
 async function toggle() {
   if (opened.value) return close()
@@ -76,6 +82,9 @@ defineExpose({ toggle, close })
               <OptionRow field="theme" :label="t('颜色模式', 'Theme')" :items="{ auto: t('跟随站点', 'Site'), dark: t('深色', 'Dark'), light: t('浅色', 'Light') }" />
               <OptionRow field="show_summary" :label="t('显示页首总览', 'Overview')" />
               <OptionRow field="show_globe" :label="t('显示地球与地图', 'Globe and map')" />
+              <button v-if="canEdit && choices.length" id="manageLocations" aria-haspopup="dialog" @click="editLocations">
+                <Icon name="MapPin" />{{ t('管理节点位置', 'Manage server locations') }}<Icon name="ChevronRight" />
+              </button>
               <OptionRow field="show_groups" :label="t('显示节点分组', 'Server groups')" />
               <OptionRow field="show_toolbar" :label="t('显示搜索与排序', 'Search and sort')" />
               <OptionRow field="show_price" :label="t('显示节点价格与剩余', 'Pricing and remaining value')" />
@@ -95,7 +104,6 @@ defineExpose({ toggle, close })
                 <OptionRow field="ping_style" :label="t('延迟样式', 'Style')" :items="{ blocks: t('色块', 'Bars'), chart: t('曲线', 'Line'), compact: t('数值', 'Values') }" />
                 <OptionRow field="ping_layout" :label="t('延迟排列', 'Columns')" :items="{ auto: t('自动', 'Auto'), rows: t('单列', 'One'), grid: t('双列', 'Two') }" />
                 <ProbePicker />
-                <OptionRow field="empty_ping_mode" :label="t('无三网卡片', 'No data')" :items="{ auto: t('自动', 'Auto'), compact: t('紧凑', 'Slim'), info: t('补位', 'Info'), placeholder: t('占位', 'Blank') }" />
               </template>
             </section>
             <section v-if="options.show_globe">
@@ -104,8 +112,6 @@ defineExpose({ toggle, close })
               <OptionRow field="labels" :label="t('节点标签', 'Labels')" :items="{ auto: t('自动避让', 'Auto'), all: t('常显', 'Always'), off: t('悬停', 'Hover') }" />
               <OptionRow field="auto_rotate" :label="t('地球自动旋转', 'Auto-rotate globe')" />
             </section>
-            <p v-if="saved === 'failed'" class="saveError" role="alert">{{ t('偏好保存失败', 'Preferences could not be saved') }}</p>
-            <p v-else-if="source.http.loggedIn()" class="saveStatus" role="status">{{ saved === 'pending' ? t('正在同步', 'Saving') : t('更改将同步至本站', 'Changes sync to this site') }}</p>
           </div>
         </div>
       </div>

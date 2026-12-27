@@ -32,7 +32,10 @@ export function cardSystem(row) {
 }
 
 export function country(input) {
-  const code = String(input || '').trim().toUpperCase()
+  let code = String(input || '').trim().toUpperCase()
+  if (/^\p{Regional_Indicator}{2}$/u.test(code)) {
+    code = Array.from(code, flag => String.fromCharCode(flag.codePointAt(0) - 0x1f1e6 + 65)).join('')
+  }
   if (code === 'UK') return 'GB'
   return /^[A-Z]{2}$/.test(code) && !['XX', 'ZZ'].includes(code) ? code : ''
 }

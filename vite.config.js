@@ -8,9 +8,11 @@ const split = input => [...new Set((input || '').split(',').map(s => s.trim()).f
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 
 const credits = `Terminator · 晨昏线
-地球日景、夜景和云层贴图来自 Solar System Scope，轻量首帧、投影、着色和混合由主题处理。
+地球日景、夜景和云层贴图来自 Solar System Scope。主题对贴图进行投影、着色和混合，生成地球首帧和海洋透明的昼夜地图。
 https://www.solarsystemscope.com/textures/ · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 世界海岸线数据来自 Natural Earth https://www.naturalearthdata.com/
+城市定位数据取自 GeoNames cities500，筛选城市和别名，补充机房常用名称，经纬度保留至小数点后四位。
+https://www.geonames.org/ · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 地区中心点和洲分组取自 mledoze/countries 的 cca2、latlng 和 region 字段，仅用于示意节点所在地区及筛选。
 https://github.com/mledoze/countries · ODbL 1.0 https://opendatacommons.org/licenses/odbl/1-0/
 
@@ -95,7 +97,7 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: 'dist',
       assetsInlineLimit: 0,
-      rollupOptions: { output: { manualChunks: { charts: ['chart.js'] } } }
+      rollupOptions: { output: { manualChunks: { charts: ['chart.js'], cities: ['./src/assets/cities.json'] } } }
     }
   }
 })

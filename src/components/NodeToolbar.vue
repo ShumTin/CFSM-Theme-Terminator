@@ -13,7 +13,6 @@ const menu = ref('')
 const toolbar = ref()
 const input = ref()
 const regionButton = ref()
-const pending = ref(new Set())
 let openedAt = 0
 const sort = computed(sortNames)
 const statuses = computed(() => ({
@@ -43,13 +42,11 @@ function close() { menu.value = '' }
 function toggleRegions() {
   if (menu.value === 'region') return close()
   openedAt = window.scrollY
-  pending.value = new Set(props.filter.codes)
   menu.value = 'region'
 }
-function applyRegions() {
-  props.filter.codes = pending.value
+function closeRegions() {
   close()
-  regionButton.value.focus({ preventScroll: true })
+  nextTick(() => regionButton.value?.focus({ preventScroll: true }))
 }
 function clearQuery() {
   props.filter.query = ''
@@ -85,8 +82,7 @@ function shortcut(event) {
   if (menu.value === 'region') {
     if (event.key === 'Escape') {
       event.preventDefault()
-      close()
-      regionButton.value.focus({ preventScroll: true })
+      closeRegions()
     }
     return
   }
@@ -139,13 +135,13 @@ onBeforeUnmount(stop)
       <button id="regionButton" ref="regionButton" aria-haspopup="dialog" aria-controls="regionPicker"
               :class="{ filtered: filter.codes.size }" :aria-expanded="menu === 'region'" @click="toggleRegions">
         <Icon name="Globe" /><span>{{ regionText }}</span>
-        <b v-if="menu === 'region' && pending.size">{{ pending.size }}</b>
+        <b v-if="menu === 'region' && filter.codes.size">{{ filter.codes.size }}</b>
         <b v-else-if="menu !== 'region' && filter.codes.size > 1">+{{ filter.codes.size - 1 }}</b>
         <Icon name="ChevronDown" />
       </button>
     </div>
-    <RegionPicker v-if="menu === 'region'" :anchor="regionButton" :cards="regionCards" :selected="pending"
-                  @apply="applyRegions" @close="close" />
+    <RegionPicker v-if="menu === 'region'" :anchor="regionButton" :cards="regionCards" :selected="filter.codes"
+                  :count="count" @close="closeRegions" />
     <div class="badges">
       <button v-for="item in badges" :key="item.key" :data-quick="item.key" :class="item.style" :aria-pressed="filter.status === item.key" @click="emit('quick', item.key)">
         <i class="dot"></i>{{ statuses[item.key] }} <span>{{ item.count }}</span>

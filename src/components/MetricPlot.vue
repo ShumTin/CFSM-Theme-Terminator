@@ -64,6 +64,7 @@ function config() {
       },
       y: {
         ...axis, display: times.value.length > 0, type: 'linear', beginAtZero: true, grace: '6%',
+        afterFit: props.spec.fitYAxis,
         ticks: { color: ink, font, maxTicksLimit: props.spec.area ? 4 : 6, padding: 6, callback: value => props.spec.format(value) }
       }
     }

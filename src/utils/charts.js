@@ -99,21 +99,29 @@ export function softenSeries(lines) {
   return lines.map(line => ({ ...line, values: soften(line.values) }))
 }
 
+/** @typedef {{ ts: number, end: number, count: number, loss: import('./types').Measurement }} LossBand */
+
+/** @param {ReturnType<typeof pingSeries>} lines */
 export function lossBands(lines) {
-  const samples = new Map()
-  for (const line of lines) {
-    for (const { x, y } of line.losses) {
-      if (!samples.has(x)) samples.set(x, [])
-      samples.get(x).push(y)
-    }
+  // 各线路共用时间列，只有延迟采样的时刻也留出空位。
+  const times = new Set()
+  for (const { values, losses } of lines) {
+    for (const point of values) times.add(point.x)
+    for (const point of losses) times.add(point.x)
   }
-  const points = [...samples].sort(([a], [b]) => a - b)
-  const step = Math.max(1, Math.ceil(points.length / 100))
-  const bands = []
-  for (let i = 0; i < points.length; i += step) {
-    const entries = points.slice(i, i + step)
-    const values = entries.flatMap(([, data]) => data)
-    bands.push({ ts: entries[0][0], count: entries.length, loss: values.includes(null) ? null : Math.max(...values) })
-  }
-  return bands
+  const ticks = [...times].sort((a, b) => a - b)
+  const step = Math.max(1, Math.ceil(ticks.length / 100))
+  const groups = []
+  for (let i = 0; i < ticks.length; i += step) groups.push(ticks.slice(i, i + step))
+
+  return lines.map(({ id, label, color, losses }) => {
+    const samples = new Map(losses.map(({ x, y }) => [x, y]))
+    /** @type {LossBand[]} */
+    const bands = groups.map(group => {
+      const values = group.map(ts => samples.get(ts)).filter(value => value !== undefined)
+      const loss = values.includes(null) ? null : values.length ? Math.max(...values) : false
+      return { ts: group[0], end: group.at(-1), count: group.length, loss }
+    })
+    return { id, label, color, bands }
+  })
 }

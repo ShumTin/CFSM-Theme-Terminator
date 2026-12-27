@@ -1,34 +1,76 @@
 <script setup>
-import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, shallowReactive, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTheme } from '../composables/useTheme.js'
 import { Planet, initial } from '../utils/earth'
-import { placeMarkers } from '../utils/labels'
-import { coordinates } from '../utils/regions.js'
+import { afterPageIdle } from '../utils/idle'
+import { markerPoints, placeMarkers } from '../utils/labels'
+import { hubLinks, nearestLinks } from '../utils/mapLinks'
+import { regionLabel } from '../utils/regionOptions'
+import { regionCenter, serversByRegion } from '../utils/regionView'
 import { serverLink } from '../router/index.js'
 import { delayLabel, uptime } from '../utils/format.js'
 import { t } from '../utils/language.js'
-import { reveal } from '../utils/motion'
 import preview from '../assets/earth-preview.webp'
 import Flag from './Flag.vue'
 
-const props = defineProps({ cards: { type: Array, required: true }, filtered: { type: Set, required: true }, ready: Boolean })
+const props = defineProps({ cards: { type: Array, required: true }, filtered: { type: Set, required: true } })
 const router = useRouter()
 const { color, options, setOption } = useTheme()
+const projection = ref(options.projection)
+const unfolding = ref(false)
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const space = ref()
 const stage = ref()
 const pins = ref()
+const links = shallowRef([])
+const hub = shallowRef()
 const picker = ref()
-const selection = ref([])
+const back = ref()
+const region = shallowRef()
+const zooming = ref(false)
+const revealAt = 0.72
 const failed = ref(false)
-const markers = computed(() => props.cards.flatMap(card => {
-  const point = coordinates(card.code)
-  if (!point) return []
+const regions = computed(() => serversByRegion(props.cards))
+const neighbours = shallowReactive(new Map())
+const selected = computed(() => region.value ? members(region.value.codes) : [])
+const regionName = computed(() => region.value && areaName(region.value.codes))
+
+function members(codes) {
+  return codes.flatMap(code => regions.value.get(code) || [])
+}
+function areaName(codes) {
+  return codes.map(regionLabel).join(' · ')
+}
+
+function warning(card) {
+  return card.cpu >= 80 || card.mem >= 80 || card.disk >= 80
+}
+function serverMarker(card) {
   const description = card.row.online ? card.delay === false ? '' : delayLabel(card.delay) : t('离线', 'Offline')
-  return [{ ...point, key: card.key, name: card.city, description, offline: !card.row.online, matches: props.filtered.has(card.key) }]
-}))
-const selected = computed(() => selection.value.map(key => props.cards.find(card => card.key === key)).filter(Boolean))
+  return { key: card.key, count: 1, name: card.city, description, offline: !card.row.online,
+    warning: warning(card), matches: props.filtered.has(card.key) }
+}
+const markers = computed(() => {
+  if (region.value) return selected.value.map(card => ({ ...card.location, ...serverMarker(card) }))
+  const points = []
+  for (const [code, cards] of regions.value) {
+    const point = regionCenter(cards.map(card => card.location))
+    const codes = neighbours.get(code)
+    if (cards.length === 1 && !codes) {
+      points.push({ ...point, ...serverMarker(cards[0]), key: code })
+      continue
+    }
+    const group = codes ? members(codes) : cards
+    const online = group.filter(card => card.row.online).length
+    points.push({ ...point, key: code, count: cards.length, name: codes ? areaName(codes) : regionLabel(code),
+      description: online + '/' + group.length + ' ' + t('在线', 'Online'), offline: cards.some(card => !card.row.online),
+      warning: cards.some(warning), matches: cards.some(card => props.filtered.has(card.key)) })
+  }
+  return points
+})
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n))
-const elements = new Map()
+const elements = shallowReactive(new Map())
 const boundMarkers = computed(() => markers.value.flatMap(marker => {
   const pin = elements.get(marker.key)
   return pin ? [{ ...marker, pin }] : []
@@ -39,10 +81,12 @@ let active = true
 let hovering = false
 let pausedAfterDrag = false
 let disposed = false
-let previewDone = false
+let previewRequest
 let textures
+let cancelIdle
 let focus = ''
-let frame = 0, previous = 0, resume = 0, queued = 0
+let frame = 0, previous = 0, resume = 0, queued = 0, zoomFrame = 0
+let turnFrame = 0, turnTime = 0
 let due = 0, settle = 0
 let rate = 30, sampleStart = 0, samples = 0, stable = 0
 let layout
@@ -52,9 +96,39 @@ function setPin(key, el) {
   else elements.delete(key)
 }
 
+// 只在相邻地区合并或拆开时更新标签，避免地球自转时逐帧触发组件渲染。
+function syncNeighbours(groups) {
+  for (const [code, codes] of groups) {
+    const old = neighbours.get(code)
+    if (codes.length === 1) {
+      if (old) neighbours.delete(code)
+    } else if (!old || old.length !== codes.length || old.some((key, i) => key !== codes[i])) {
+      neighbours.set(code, codes)
+    }
+  }
+}
+
 function position() {
   if (disposed || !active || !stage.value || !(stage.value.dataset.ready || planet.mode === 'map')) return
-  layout = placeMarkers(planet, stage.value, boundMarkers.value, options.labels, focus, layout)
+  if (unfolding.value && planet.unfold > .14 && planet.unfold < .76) {
+    // 中途只移动圆点。接近地图时提前排好标签和连线，让它们跟随陆地一起落位。
+    const { clientWidth: w, clientHeight: h } = stage.value
+    const points = markerPoints(planet, boundMarkers.value, w, h)
+    for (const { pin, x, y, depth } of points) {
+      const opacity = Math.min(depth, Math.min(x, w - x, y, h - y) / 16)
+      pin.hidden = opacity <= 0
+      pin.style.opacity = opacity > 0 && opacity < 1 ? String(opacity) : ''
+      pin.style.translate = x + 'px ' + y + 'px'
+    }
+    return
+  }
+  if (planet.region && planet.region.progress <= revealAt) return
+  layout = placeMarkers(planet, stage.value, boundMarkers.value, region.value ? 'auto' : options.labels, focus, layout)
+  if (!region.value) syncNeighbours(layout.groups)
+  if (planet.mode === 'map') {
+    hub.value = !region.value && options.mapHub && planet.locate(options.mapHub)
+    links.value = hub.value ? hubLinks(hub.value, layout.locations) : nearestLinks(layout.locations)
+  }
   // 自转时下一帧会检查待显示的标签，静止时才需要单独唤醒。
   clearTimeout(settle)
   if (!frame && layout.pending.size) {
@@ -110,8 +184,9 @@ function step(now) {
 }
 
 function sync() {
-  const enabled = active && !disposed && visible && !document.hidden && options.auto_rotate &&
-    planet.mode === 'globe' && stage.value.dataset.ready && !picker.value?.open
+  const showing = active && !disposed && visible && !document.hidden && !picker.value?.open && !unfolding.value
+  pins.value?.classList.toggle('flowing', showing && planet.mode === 'map')
+  const enabled = showing && !region.value && options.auto_rotate && planet.mode === 'globe' && stage.value.dataset.ready
   const rotating = enabled && !drag && !hovering && !pausedAfterDrag && !resume && !pins.value?.querySelector(':focus-visible')
   pins.value?.classList.toggle('moving', Boolean(rotating || drag))
   if (!rotating) {
@@ -147,16 +222,19 @@ function zoom(by) {
   rest()
 }
 function locate(card) {
-  const point = coordinates(card.code)
+  const point = card.location
   if (!point) return
-  focus = card.key
-  if (planet.mode === 'globe') planet.focus(point)
+  if (unfolding.value) finishProjection()
+  if (region.value && (zooming.value || !region.value.codes.includes(point.code))) clearRegion()
+  if (!region.value && regions.value.get(point.code)?.length > 1) expandRegion([point.code])
+  focus = region.value ? card.key : point.code
+  if (planet.mode === 'globe' && !region.value) planet.focus(point)
   planet.paint()
   rest()
   stage.value.scrollIntoView({ block: 'center', behavior: 'smooth' })
 }
 function startDrag(event) {
-  if (drag || planet.mode === 'map' || event.button !== 0 || !event.isPrimary) return
+  if (drag || unfolding.value || region.value || planet.mode === 'map' || event.button !== 0 || !event.isPrimary) return
   stage.value.setPointerCapture(event.pointerId)
   drag = {
     id: event.pointerId, type: event.pointerType, x: event.clientX, y: event.clientY,
@@ -212,9 +290,82 @@ function leave(event) {
   if (event.relatedTarget !== stage.value && !pins.value?.contains(event.relatedTarget)) pausedAfterDrag = false
   sync()
 }
-function choose(key) {
-  selection.value = layout?.groups.get(key) || [key]
-  if (selection.value.length === 1 && selected.value.length) return open(selected.value[0].row)
+function animateRegion(target, finish) {
+  cancelAnimationFrame(zoomFrame)
+  const start = performance.now()
+  const from = planet.region.progress
+  const duration = reduced.matches ? 0 : 480 * Math.abs(target - from)
+  zooming.value = true
+  function tick(now) {
+    const t = duration ? clamp((now - start) / duration, 0, 1) : 1
+    planet.region.progress = from + (target - from) * t * t * (3 - 2 * t)
+    // 圆点拉开后再显示标签，避免过渡中短暂出现错误的分组数量。
+    pins.value.style.opacity = String(clamp((planet.region.progress - revealAt) / (1 - revealAt), 0, 1))
+    planet.paint()
+    if (t < 1) zoomFrame = requestAnimationFrame(tick)
+    else {
+      zoomFrame = 0
+      zooming.value = false
+      finish?.()
+    }
+  }
+  tick(start)
+}
+function clearRegion() {
+  cancelAnimationFrame(zoomFrame)
+  zoomFrame = 0
+  zooming.value = false
+  pins.value.style.removeProperty('opacity')
+  planet.region = undefined
+  region.value = undefined
+  layout = undefined
+  focus = ''
+  picker.value?.close()
+}
+function overview() {
+  if (!region.value || picker.value?.open) return
+  if (unfolding.value) finishProjection()
+  const code = region.value.codes[0]
+  animateRegion(0, () => {
+    clearRegion()
+    rest()
+    nextTick(() => elements.get(code)?.focus({ preventScroll: true }))
+  })
+}
+function escapeRegion(event) {
+  if (event.key !== 'Escape' || !region.value || !active || !visible || event.defaultPrevented) return
+  if (event.target !== document.body && !event.target.closest('#space')) return
+  if (!document.querySelector('dialog[open],#sortMenu:not([hidden])')) overview()
+}
+function choose(marker) {
+  if (zooming.value || unfolding.value) return
+  const keys = layout?.groups.get(marker.key) || [marker.key]
+  if (region.value) {
+    if (keys.length > 1) return showPicker()
+    const card = selected.value.find(item => item.key === marker.key)
+    if (card) open(card.row)
+    return
+  }
+  const cards = regions.value.get(marker.key)
+  if (!cards?.length) return
+  if (keys.length === 1 && cards.length === 1) return open(cards[0].row)
+  expandRegion(keys)
+}
+function expandRegion(codes) {
+  clearTimeout(resume)
+  resume = 0
+  focus = ''
+  region.value = { codes }
+  const points = selected.value.map(card => card.location)
+  planet.region = { ...regionCenter(points), points, progress: 0 }
+  sync()
+  nextTick(() => {
+    if (!region.value || disposed) return
+    back.value?.focus({ preventScroll: true })
+    animateRegion(1)
+  })
+}
+function showPicker() {
   picker.value.showModal()
   sync()
 }
@@ -223,53 +374,148 @@ function open(row) {
   router.push(serverLink(row))
 }
 
-// 首帧独立显示，只有列表就绪且地球可见时才下载高清贴图。
-async function refine() {
-  if (!previewDone || !props.ready || !visible || !active || disposed || document.hidden || planet.mode !== 'globe') return
+function canPrepare() {
+  return active && !disposed && visible && !document.hidden && !unfolding.value && planet.mode === options.projection
+}
+async function loadGlobe() {
+  if (!stage.value.dataset.ready) await (previewRequest ??= loadPreview())
+  if (!canPrepare()) return
+  if (planet.mode === 'map' && stage.value.dataset.ready === 'preview') {
+    // 高清图片还在路上时，用户也能从已经预热的首帧开始切换。
+    await planet.prepareUnfold().catch(() => false)
+    if (!canPrepare()) return
+  }
   try {
     await (textures ??= planet.load())
     if (disposed) return
     if (planet.theme === 'dark') await planet.refineNight()
+    failed.value = false
     sync()
-  } catch { failed.value = true }
+  } catch {
+    if (disposed) return
+    if (stage.value.dataset.ready !== 'yes') textures = undefined
+    if (planet.mode === 'globe') failed.value = true
+  }
+}
+function cancelPreload() {
+  cancelIdle?.()
+  cancelIdle = undefined
+}
+// 先保证所选视图可用。预加载与点击共用请求，首屏地图不会因为地球贴图到达而换画布。
+async function prepareViews() {
+  cancelPreload()
+  if (!canPrepare()) return
+  const { mode, theme } = planet
+  const current = () => canPrepare() && planet.mode === mode && planet.theme === theme
+  if (mode === 'map') await planet.loadMap()
+  else await loadGlobe()
+  if (!current() || cancelIdle) return
+  cancelIdle = afterPageIdle(async () => {
+    cancelIdle = undefined
+    if (!current()) return
+    if (mode === 'map') await loadGlobe()
+    if (current() && stage.value.dataset.ready) await planet.prepareUnfold().catch(() => false)
+  })
 }
 function refresh() {
+  if (unfolding.value && (!visible || document.hidden)) finishProjection()
   sync()
-  void refine()
+  void prepareViews()
 }
 async function loadPreview() {
   const img = new Image()
-  img.fetchPriority = 'high'
+  img.fetchPriority = options.projection === 'globe' ? 'high' : 'low'
   img.src = preview
   try {
     await img.decode()
     if (disposed) return
     planet.preview(img)
-  } catch { failed.value = true }
-  previewDone = true
-  refresh()
+  } catch {
+    previewRequest = undefined
+    if (options.projection === 'globe') failed.value = true
+  }
+  sync()
 }
-watch(() => props.ready, refine, { flush: 'post' })
-watch([markers, () => options.labels], position, { flush: 'post' })
-watch(() => options.auto_rotate, sync)
-watch(() => options.projection, mode => {
-  pausedAfterDrag = false
-  planet.mode = mode
+watch([markers, () => options.labels, () => options.mapHub], position, { flush: 'post' })
+watch(selected, cards => {
+  if (!region.value) return
+  if (!cards.length) {
+    clearRegion()
+    planet.paint()
+    sync()
+    return
+  }
+  // 指标推送只更新标签，成员坐标变化时才重新取景。
+  const previous = planet.region.points
+  if (cards.length === previous.length && cards.every(({ location }, i) =>
+    location.lat === previous[i].lat && location.lon === previous[i].lon)) return
+  const points = cards.map(card => card.location)
+  planet.region = { ...regionCenter(points), points, progress: planet.region.progress }
   planet.paint()
-  refresh()
-  reveal(stage.value)
-  reveal(pins.value)
+})
+watch(() => options.auto_rotate, sync)
+function finishProjection() {
+  cancelAnimationFrame(turnFrame)
+  turnFrame = 0
+  unfolding.value = false
+  planet.finishUnfold()
+  space.value.style.removeProperty('--unfold')
+  projection.value = planet.mode = options.projection
+  layout = undefined
+  nextTick(() => {
+    if (disposed || !active) return
+    planet.paint()
+    refresh()
+  })
+}
+function turn(now) {
+  const duration = 840
+  const direction = options.projection === 'map' ? 1 : -1
+  const step = clamp(now - turnTime, 0, 48) / duration
+  if (!step) {
+    turnFrame = requestAnimationFrame(turn)
+    return
+  }
+  turnTime = now
+  const progress = planet.unfold + direction * step
+  if (reduced.matches || (direction > 0 ? progress >= 1 : progress <= 0)) return finishProjection()
+  planet.unfold = progress
+  projection.value = planet.mode = progress >= .5 ? 'map' : 'globe'
+  space.value.style.setProperty('--unfold', String(progress))
+  planet.paint()
+  turnFrame = requestAnimationFrame(turn)
+}
+// 首次切换先等另一面的贴图就绪。连续点击只改变时间轴方向，不重建画面。
+watch([() => options.projection, zooming], async ([mode, moving], _, onCleanup) => {
+  if (moving || unfolding.value || mode === projection.value) return
+  cancelPreload()
+  pausedAfterDrag = false
+  endDrag()
+  if (!visible || !active || document.hidden || reduced.matches || !stage.value.firstChild) return finishProjection()
+  let cancelled = false
+  onCleanup(() => { cancelled = true })
+  if (!stage.value.dataset.ready) await (previewRequest ??= loadPreview())
+  if (cancelled || disposed) return
+  const ready = stage.value.dataset.ready && await planet.prepareUnfold().catch(() => false)
+  if (cancelled || disposed) return
+  if (!ready || !active || !visible || document.hidden || reduced.matches) return finishProjection()
+  planet.unfold = mode === 'map' ? 0 : 1
+  unfolding.value = true
+  sync()
+  turnTime = performance.now()
+  turnFrame = requestAnimationFrame(turn)
 }, { flush: 'post' })
 watch(color, value => {
+  if (unfolding.value) finishProjection()
   planet.theme = value
   planet.paint()
-  if (value === 'dark') void refine()
+  void prepareViews()
 })
 onMounted(() => {
   planet = new Planet(stage.value, position)
   planet.theme = color.value
   planet.mode = options.projection
-  resize = new ResizeObserver(() => { if (active) planet.paint() })
+  resize = new ResizeObserver(() => { if (active && !unfolding.value) planet.paint() })
   resize.observe(stage.value)
   intersection = new IntersectionObserver(entries => {
     // 快速滚出再返回时，同一批通知可能同时包含离开和进入视口。
@@ -277,14 +523,29 @@ onMounted(() => {
     refresh()
   })
   intersection.observe(stage.value)
+  // 等宽字体加载后延迟读数可能变宽，静止的地图也需重新避让。
+  document.fonts.addEventListener('loadingdone', position)
+  document.addEventListener('keydown', escapeRegion)
   document.addEventListener('visibilitychange', refresh)
   if (planet.mode === 'map') planet.paint()
-  void loadPreview()
+  else void (previewRequest ??= loadPreview())
 })
-onDeactivated(() => { active = false; hovering = false; pausedAfterDrag = false; clearTimeout(settle); endDrag(); sync() })
+onDeactivated(() => {
+  active = false
+  cancelPreload()
+  if (unfolding.value) finishProjection()
+  hovering = false
+  pausedAfterDrag = false
+  clearTimeout(settle)
+  endDrag()
+  sync()
+})
 onActivated(() => { active = true; planet.paint(); refresh() })
 onBeforeUnmount(() => {
   disposed = true
+  cancelPreload()
+  cancelAnimationFrame(turnFrame)
+  cancelAnimationFrame(zoomFrame)
   sync()
   endDrag()
   clearTimeout(resume)
@@ -292,17 +553,33 @@ onBeforeUnmount(() => {
   planet.dispose()
   resize.disconnect()
   intersection.disconnect()
+  document.fonts.removeEventListener('loadingdone', position)
+  document.removeEventListener('keydown', escapeRegion)
   document.removeEventListener('visibilitychange', refresh)
 })
 defineExpose({ locate })
 </script>
 
 <template>
-  <div id="space" :class="{ flat: options.projection === 'map' }">
+  <div id="space" ref="space" :class="{ flat: projection === 'map', expanded: region, unfolding }">
     <div id="earth" ref="stage" role="img" :aria-label="t('节点分布', 'Location')" @pointerdown="startDrag" @pointermove="move" @lostpointercapture="release" @pointerleave="leave"></div>
-    <div id="pins" ref="pins" @pointerenter="enter" @pointerleave="leave" @focusin="sync" @focusout="nextTick(sync)">
+    <div v-if="region" class="regionNav">
+      <button ref="back" class="regionBack" @click="overview"><Icon name="ArrowLeft" />{{ t('返回', 'Back') }}</button>
+      <button class="regionList" aria-haspopup="dialog" :aria-label="regionName + ' ' + t('查看 {n} 个节点', 'View {n} servers').replace('{n}', selected.length)" @click="showPicker">
+        <span>{{ regionName }}</span><b>{{ selected.length }}</b><Icon name="List" />
+      </button>
+    </div>
+    <div id="pins" ref="pins" :inert="zooming || unfolding" @pointerenter="enter" @pointerleave="leave" @focusin="sync" @focusout="nextTick(sync)">
+      <svg v-if="projection === 'map' && links.length" class="mapLinks" aria-hidden="true" width="100%" height="100%" fill="none" stroke-linecap="round">
+        <g v-for="(link, index) in links" :key="link.key" :class="link.state">
+          <path class="mapGlow" :d="link.path" />
+          <path class="mapRoute" :d="link.path" />
+          <path v-if="link.state !== 'down'" class="mapPulse" :d="link.path" pathLength="100" :style="{ animationDelay: index * -1.13 + 's' }" />
+        </g>
+        <rect v-if="hub" class="mapHub" :x="hub.x - 4" :y="hub.y - 4" width="8" height="8" rx="1" />
+      </svg>
       <button v-for="marker in markers" :key="marker.key" :ref="el => setPin(marker.key, el)"
-              class="pin" :class="marker.offline ? 'down' : 'ok'" :aria-label="marker.name + ' ' + marker.description" @click="choose(marker.key)">
+              class="pin" :class="marker.offline ? 'down' : 'ok'" :aria-label="marker.name + ' ' + marker.description" @click="choose(marker)">
         <span class="leader"></span><i class="dot"></i>
         <span class="pinlabel"><span>{{ marker.name }}</span><b v-if="marker.description">{{ marker.description }}</b></span>
       </button>
@@ -311,18 +588,18 @@ defineExpose({ locate })
       <button data-mode="globe" data-value="globe" :aria-label="t('地球', 'Globe')" @click="setOption('projection', 'globe')"><Icon name="Globe" /></button>
       <button data-mode="map" data-value="map" :aria-label="t('地图', 'Map')" @click="setOption('projection', 'map')"><Icon name="Map" /></button>
     </div>
-    <div id="tools">
+    <div v-if="!region" id="tools" :inert="unfolding">
       <button id="reset" :aria-label="t('恢复初始视角', 'Reset view')" @click="reset"><Icon name="LocateFixed" /></button>
       <button id="in" :aria-label="t('放大', 'Zoom in')" @click="zoom(0.2)"><Icon name="Plus" /></button>
       <button id="out" :aria-label="t('缩小', 'Zoom out')" @click="zoom(-0.2)"><Icon name="Minus" /></button>
     </div>
-    <span v-if="failed" class="textureError" role="alert">{{ t('地球贴图加载失败', 'Globe texture failed to load') }}</span>
-    <dialog ref="picker" class="challenge clusterPicker" @close="rest()" @click.self="picker.close()">
+    <span v-if="failed && options.projection === 'globe'" class="textureError" role="alert">{{ t('地球贴图加载失败', 'Globe texture failed to load') }}</span>
+    <dialog ref="picker" class="challenge clusterPicker" aria-labelledby="clusterTitle" @close="rest()" @click.self="picker.close()">
       <div>
         <button class="close iconbutton" :aria-label="t('关闭', 'Close')" @click="picker.close()"><Icon name="X" /></button>
-        <h3>{{ t('选择节点', 'Choose server') }}</h3>
+        <h3 id="clusterTitle">{{ t('选择节点', 'Choose server') }} · {{ selected.length }}</h3>
         <button v-for="card in selected" :key="card.key" class="clusterItem" @click="open(card.row)">
-          <Flag :row="card.row" /><span>{{ card.city }}</span>
+          <Flag :row="card.row" /><span :title="card.city">{{ card.city }}</span>
           <span class="tag" :class="card.health"><i class="dot"></i>{{ uptime(card.row) }}</span>
         </button>
       </div>

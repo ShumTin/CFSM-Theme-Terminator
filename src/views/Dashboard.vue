@@ -21,11 +21,9 @@ const order = reactive({ key: '', direction: 1 })
 const results = computed(() => cards.value.filter(card => matchesCard(card, filter)).sort((a, b) => compareCards(a, b, order)))
 const filtered = computed(() => new Set(results.value.map(card => card.key)))
 const ready = computed(() => sources.some(site => site.rows))
+// 切到后台会暂停请求并清空 loading，须等各站首次拿到列表或报错后再挂载视图。
+const showGlobe = computed(() => options.show_globe && ready.value && sources.every(site => site.rows || site.error))
 const clearable = computed(() => !!(filter.group || filter.codes.size || filter.status || filter.query))
-const empty = computed(() => {
-  if (options.empty_ping_mode !== 'auto') return options.empty_ping_mode
-  return results.value.some(card => card.lines.length) ? 'info' : 'compact'
-})
 
 function quick(status) { filter.status = filter.status === status ? '' : status }
 function clear() { Object.assign(filter, { group: '', codes: new Set(), status: '', query: '' }) }
@@ -39,7 +37,7 @@ watch(() => [options.show_globe, options.show_summary, options.show_visitor, opt
   const animate = prepareOverview()
   if (animate) nextTick(animate)
 })
-watchEffect(() => { document.body.classList.toggle('noGlobe', !options.show_globe) })
+watchEffect(() => { document.body.classList.toggle('noGlobe', !showGlobe.value) })
 watch(() => options.show_groups, enabled => { if (!enabled) filter.group = '' })
 watch(() => options.show_toolbar, enabled => { if (!enabled) filter.query = '' })
 watch(() => options.layout, async layout => {
@@ -50,10 +48,10 @@ watch(() => options.layout, async layout => {
 </script>
 
 <template>
-  <section id="hero" :hidden="!options.show_summary && !options.show_globe" :aria-label="t('网络概览', 'Overview')">
+  <section v-if="ready" id="hero" :hidden="!options.show_summary && !showGlobe" :aria-label="t('网络概览', 'Overview')">
     <div id="overviewStage" class="wrap stage">
       <Overview :cards="cards" :status="filter.status" @quick="quick" />
-      <Globe v-if="options.show_globe" ref="globe" :cards="cards" :filtered="filtered" :ready="ready" />
+      <Globe v-if="showGlobe" ref="globe" :cards="cards" :filtered="filtered" />
     </div>
   </section>
   <section v-if="ready" id="list" class="wrap" aria-labelledby="nodeTitle">
@@ -64,7 +62,7 @@ watch(() => options.layout, async layout => {
       <button v-if="clearable" id="unfilter" @click="clear">{{ t('清除筛选', 'Clear filters') }}</button>
     </div>
     <div v-else-if="options.layout === 'cards'" id="cards">
-      <ServerCard v-for="card in results" :key="card.key" :card="card" :empty="empty" @locate="globe?.locate($event)" />
+      <ServerCard v-for="card in results" :key="card.key" :card="card" @locate="globe?.locate($event)" />
     </div>
     <ServerList v-else :cards="results" :order="order" @sort="sort" />
   </section>

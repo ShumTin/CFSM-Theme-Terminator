@@ -25,6 +25,11 @@ const continents = new Map([
   ['Asia', '亚洲'], ['Europe', '欧洲'], ['Americas', '美洲'], ['Oceania', '大洋洲'],
   ['Africa', '非洲'], ['Antarctic', '南极洲'], ['Other', '其他']
 ])
+// 部分浏览器请求简称时仍会返回全称，中文界面统一使用这些名称。
+const labels: Record<string, Record<string, string>> = {
+  zh: { CN: '中国', HK: '中国香港', MO: '中国澳门', TW: '中国台湾', ID: '印尼', SA: '沙特' },
+  'zh-TW': { CN: '中國', HK: '中國香港', MO: '中國澳門', TW: '中國台灣' }
+}
 const names = new Map<string, Intl.DisplayNames>()
 function shortName(code: string) {
   const locale = language.value
@@ -34,9 +39,11 @@ function shortName(code: string) {
 
 export function regionLabel(code: string) {
   if (!code) return t('未知地区', 'Unknown region')
-  if (language.value === 'zh' && code === 'ID') return '印尼'
-  if (language.value === 'zh' && code === 'SA') return '沙特'
-  return shortName(code)
+  return labels[language.value]?.[code] ?? shortName(code)
+}
+
+export function compareRegionPriority(a: string, b: string) {
+  return Number(b === 'CN') - Number(a === 'CN')
 }
 
 export function regionOptions(cards: RegionCard[], regions: Record<string, { region: string }>) {
@@ -75,7 +82,7 @@ export function regionGroups(options: Map<string, RegionOption>, query: string) 
   for (const key of continents.keys()) {
     const group = groups.get(key)
     if (!group) continue
-    group.options.sort((a, b) => b.count - a.count)
+    group.options.sort((a, b) => compareRegionPriority(a.code, b.code) || b.count - a.count)
     result.push(group)
   }
   return result

@@ -14,6 +14,11 @@ body{min-height:100dvh;background-size:cover;background-position:center;backgrou
   --wall-card:rgb(255 255 255 / var(--terminator-card-opacity,74%))
 }
 body.customBackground #hero{background:transparent}
+[data-theme=dark] body.customBackground .ok .mapRoute{stroke:#a3caff9c}
+[data-theme=dark] body.customBackground .warn .mapRoute{stroke:#ffcf80da}
+[data-theme=dark] body.customBackground .down .mapRoute{stroke:#ff9b91d9}
+[data-theme=dark] body.customBackground .warn .mapGlow{stroke:#452a015e;stroke-width:2.6}
+[data-theme=dark] body.customBackground .down .mapGlow{stroke:#46080c5e;stroke-width:2.6}
 [data-theme=light] body.customBackground[data-tab=detail] main{background:none}
 [data-theme=dark] body.customBackground #app{background:color-mix(in srgb,var(--bg) 65%,transparent)}
 [data-theme=dark] body.customBackground #app:has(#hero){background:var(--wall-sky-color)}
@@ -132,7 +137,6 @@ footer a:hover,.textAction{color:var(--rx)}
 .emptyProbes span{padding:6px;text-align:center;overflow-wrap:anywhere;line-height:1.5}
 .strip b{min-width:1px;max-width:9px}
 .pinlabel span{max-width:115px}
-#pins .pin.quiet:not(:hover,:focus-visible,.highlight) :is(.pinlabel,.leader){display:flex;visibility:hidden;pointer-events:none}
 .textureError{position:absolute;bottom:10%;left:30%;color:var(--down);z-index:2}
 .clusterPicker{max-height:80dvh}
 .clusterPicker h3{font-size:15px;margin-bottom:12px}
@@ -140,8 +144,6 @@ footer a:hover,.textAction{color:var(--rx)}
 .clusterItem .tag{margin-left:auto}
 .clusterItem:hover{color:var(--rx)}
 #panel .close,.clusterPicker .close{position:absolute;right:10px;top:10px}
-.saveStatus,.saveError{font-size:11px;color:var(--muted);padding:6px 0}
-.saveError{color:var(--down)}
 #nodeIdentity{margin:0 0 24px}
 #detailName,.nodeLabels,.nodeLabels span{max-width:100%;overflow-wrap:anywhere;white-space:normal}
 .instant dd,.instant button{min-width:0}

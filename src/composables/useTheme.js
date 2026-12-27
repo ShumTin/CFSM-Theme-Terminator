@@ -1,9 +1,11 @@
-import { computed, inject, reactive, ref, toRefs, watch, watchEffect } from 'vue'
-import { isRecord, readLocal, writeLocal } from '../utils/config.js'
-import { defaults, labelMode, readOptions, themeOptions } from '../utils/preferences.js'
+import { computed, inject, reactive, toRefs, watch, watchEffect } from 'vue'
+import { readLocal, writeLocal } from '../utils/config.js'
+import { createThemeWriter, defaults, labelMode, readOptions, siteOptions, themeOptions } from '../utils/preferences.js'
 import { language, languageFor } from '../utils/language.js'
 import { noProbes } from '../utils/metrics.js'
+import { hubLocation } from '../utils/mapLinks'
 import { transitionTheme } from '../utils/motion'
+import { createLocations } from './useLocations.js'
 
 export const themeKey = Symbol('theme')
 export const useTheme = () => inject(themeKey)
@@ -65,10 +67,11 @@ export function createTheme(monitor) {
   const preferences = reactive({ ...defaults })
   const options = reactive({
     ...toRefs(preferences),
+    // 中心坐标属于主站配置，不随访客偏好或管理员重置一起写回。
+    mapHub: computed(() => hubLocation(siteOptions(monitor.sources[0].config)?.hub_location)),
     labels: computed(() => labelMode(preferences, device))
   })
   const showHomePing = computed(() => options.show_ping && options.ping_probes !== noProbes)
-  const saved = ref('')
   const site = computed(() => monitor.source.value)
   const title = computed(() => site.value.config?.site_title || injected || 'Terminator')
   const color = computed(() => {
@@ -80,6 +83,8 @@ export function createTheme(monitor) {
   })
   const storage = origin => 'terminator.preferences:' + origin
   const pending = new Map()
+  const write = createThemeWriter()
+  const locations = createLocations(monitor, write)
   function adapt() {
     device.prefersDark = system.matches
     device.canHover = hover.matches
@@ -102,12 +107,10 @@ export function createTheme(monitor) {
   // 按站点分开保存。后台设置来自首份配置，访客只能覆盖自己浏览器的偏好。
   watch(() => site.value.config, config => {
     if (!config) return
-    const raw = config.theme_options
-    const remote = readOptions(isRecord(raw?.terminator) ? raw.terminator : raw)
+    const remote = readOptions(siteOptions(config))
     const local = site.value.http.loggedIn() ? {} : localOptions(storage(site.value.origin))
     const current = pending.get(site.value)?.latest
     Object.assign(preferences, defaults, remote, local, current)
-    saved.value = ''
   }, { immediate: true })
 
   async function sync(target) {
@@ -115,14 +118,11 @@ export function createTheme(monitor) {
     if (!job?.latest || job.saving) return
     clearTimeout(job.timer)
     const value = job.latest
-    const body = themeOptions(target.config.theme_options, value)
     job.saving = true
     try {
-      await target.api.save(body)
-      target.config.theme_options = body
-      if (target === site.value) saved.value = 'synced'
+      await write(target, raw => themeOptions(raw, value))
     } catch {
-      if (target === site.value) saved.value = 'failed'
+      // 同步失败时保留当前显示，后续修改仍可继续保存。
     } finally {
       job.saving = false
       if (job.latest === value) pending.delete(target)
@@ -137,10 +137,9 @@ export function createTheme(monitor) {
     if (!target.http.loggedIn()) {
       const key = storage(target.origin)
       const overrides = { ...localOptions(key), ...patch }
-      saved.value = writeLocal(key, JSON.stringify(overrides)) ? 'local' : 'failed'
+      writeLocal(key, JSON.stringify(overrides))
       return
     }
-    saved.value = 'pending'
     const job = pending.get(target) || {}
     clearTimeout(job.timer)
     job.latest = { ...preferences }
@@ -161,10 +160,9 @@ export function createTheme(monitor) {
   function reset() {
     const target = site.value
     if (target.http.loggedIn()) return change(defaults)
-    const raw = target.config?.theme_options
-    const remote = readOptions(isRecord(raw?.terminator) ? raw.terminator : raw)
+    const remote = readOptions(siteOptions(target.config))
     Object.assign(preferences, defaults, remote)
-    saved.value = writeLocal(storage(target.origin), null) ? 'local' : 'failed'
+    writeLocal(storage(target.origin), null)
   }
   function destroy() {
     flush()
@@ -174,5 +172,5 @@ export function createTheme(monitor) {
     window.removeEventListener('pagehide', flush)
   }
   window.addEventListener('pagehide', flush)
-  return { title, saved, color, options, showHomePing, setOption, reset, flush, destroy }
+  return { title, color, options, showHomePing, locations, setOption, reset, flush, destroy }
 }
