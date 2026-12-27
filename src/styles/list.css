@@ -49,19 +49,6 @@
 .choiceMenu button[aria-checked=true] svg{visibility:visible}
 #sortMenu button:first-child{margin-bottom:4px}
 #sortMenu button:nth-child(2){border-top:1px solid #ffffff12}
-#inside select{color:#dce6f4;border:1px solid #324259;background:#182333;border-radius:8px;min-height:32px;padding:5px 10px}
-#inside select:hover{border-color:#526781}
-@supports (appearance:base-select){
-  #inside select,#inside select::picker(select){appearance:base-select}
-  #inside select{display:flex;align-items:center;gap:8px}
-  #inside select::picker-icon{color:#9fb2ce;transition:rotate .15s}
-  #inside select:open::picker-icon{rotate:180deg}
-  #inside select::picker(select){background:#121c2a;border:1px solid #34435a;border-radius:11px;box-shadow:0 12px 35px #03071180;padding:5px;margin-block:5px;min-width:126px;max-height:55vh;scrollbar-width:thin}
-  #inside option{border-radius:6px;color:#bdcbe0;font-size:13px;min-height:32px;padding:5px 9px;background:transparent;cursor:pointer}
-  #inside option::checkmark{order:1;margin-left:auto;color:var(--accent)}
-  #inside option:checked{background:#ff9c6314;color:#ffc19f}
-  #inside option:hover,#inside option:focus-visible{background:#25334a;color:white}
-}
 #tablePanel{background:#0d141f;border-color:#253043}
 #tablePanel table{display:block;width:100%;border-spacing:0;text-align:left;font-size:13px;color:#d4dfee;line-height:1.45}
 #tablePanel thead,#tablePanel tbody{display:block}

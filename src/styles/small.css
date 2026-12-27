@@ -76,7 +76,6 @@ dialog{padding:24px 19px}
 @media(max-width:435px){
 :root{--margin:16px}
 #inside:has(#routeOptions) .line{margin:11px 0;gap:5px;font-size:13px}
-#inside:has(#routeOptions) select{padding:7px 6px;font-size:12px}
 #inside:has(#routeOptions) hr{margin:15px 0}
 .pingFormats{margin:10px 0 13px}
 .pingFormats label{gap:4px;font-size:12px}

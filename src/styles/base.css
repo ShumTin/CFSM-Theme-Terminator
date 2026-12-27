@@ -288,6 +288,5 @@ body:has(dialog:modal){overflow:hidden}
 #inside:has(#pingPanel) .line{margin:10px 0}
 #inside:has(#pingPanel) hr{margin:15px 0}
 #inside:has(#pingPanel) #routeOptions hr{margin:4px 2px}
-#inside select{padding:7px 12px;appearance:auto;background:#1b2739;font-size:13px}
 #inside input{accent-color:var(--accent);width:18px;height:18px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
