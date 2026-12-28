@@ -21,8 +21,7 @@ const router = useRouter()
 const monitor = useMonitor()
 const theme = useTheme()
 const { source, sources } = monitor
-const { title, color, options, setOption } = theme
-const slogan = computed(() => options.slogan?.trim())
+const { title, slogan, color, setOption } = theme
 const { editing } = theme.locations
 const homeButton = ref()
 const showBackToTop = ref(false)
@@ -80,9 +79,7 @@ onBeforeUnmount(() => {
       <button id="home" ref="homeButton" class="logo" :aria-label="t('首页', 'Home')" @click="home">
         <AssetIcon :src="logo" fallback="Sun" width="20" height="18" /><span>{{ title }}</span>
       </button>
-      <div v-if="slogan" id="sloganBar" class="sloganBar">
-        <p class="sloganText"><i class="sloganLine" aria-hidden="true"></i><span>{{ slogan }}</span><i class="sloganLine" aria-hidden="true"></i></p>
-      </div>
+      <p v-if="slogan" id="sloganBar" class="sloganBar" :title="slogan">{{ slogan }}</p>
       <div class="headright">
         <a id="adminEntry" class="iconbutton" :href="source.origin + adminPath"
            :title="t('进入后台', 'Admin')" :aria-label="t('进入后台', 'Admin')"><Icon name="LogIn" /></a>

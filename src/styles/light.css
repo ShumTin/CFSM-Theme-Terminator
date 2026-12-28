@@ -12,14 +12,6 @@
 [data-theme=light] .iconbutton{color:var(--muted)}
 [data-theme=light] .iconbutton:hover,[data-theme=light] #tools button:hover{background:var(--selected);color:var(--action)}
 [data-theme=light] .headright .iconbutton[aria-expanded=true]{color:var(--action);background:#d2e4fa}
-[data-theme=light] .sloganText{background:radial-gradient(ellipse at 50% 50%,#dceafb80,transparent 78%)}
-[data-theme=light] .sloganText span{
-  background:linear-gradient(95deg,#9a4417 0%,#1a3a63 36%,#163356 68%,#1f63ab 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 1px 6px #295fa116)
-}
-[data-theme=light] .sloganLine{background:linear-gradient(90deg,transparent,#295fa12e 55%,#b34d1b66)}
-[data-theme=light] .sloganLine::after{background:#b34d1b;box-shadow:0 0 6px #b34d1b40}
 [data-theme=light] .flag{box-shadow:0 0 0 1px #294c7612}
 [data-theme=light] .dot{box-shadow:none}
 [data-theme=light] .ok .dot{background:#059f86}

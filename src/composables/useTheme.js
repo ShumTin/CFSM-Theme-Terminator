@@ -73,8 +73,10 @@ export function createTheme(monitor) {
   })
   const showHomePing = computed(() => options.show_ping && options.ping_probes !== noProbes)
   const site = computed(() => monitor.source.value)
+  const savedOptions = computed(() => readOptions(siteOptions(site.value.config)))
   const isAdmin = computed(() => !!site.value.config && site.value.http.loggedIn())
   const title = computed(() => site.value.config?.site_title || injected || 'Terminator')
+  const slogan = computed(() => savedOptions.value.slogan?.trim())
   const color = computed(() => {
     if (!site.value.config) return document.documentElement.dataset.theme
     if (options.theme !== 'auto') return options.theme
@@ -109,9 +111,8 @@ export function createTheme(monitor) {
   // 按站点分开保存。后台设置来自首份配置，访客只能覆盖自己浏览器的偏好。
   watch(() => site.value.config, config => {
     if (!config) return
-    const remote = readOptions(siteOptions(config))
     const local = site.value.http.loggedIn() || draft.value.reset ? {} : localOptions(storage(site.value.origin))
-    Object.assign(preferences, defaults, remote, local, draft.value.patch)
+    Object.assign(preferences, defaults, savedOptions.value, local, draft.value.patch)
   }, { immediate: true })
 
   async function save() {
@@ -159,8 +160,7 @@ export function createTheme(monitor) {
   function reset() {
     const target = site.value
     if (target.http.loggedIn()) return change(defaults)
-    const remote = readOptions(siteOptions(target.config))
-    Object.assign(preferences, defaults, remote)
+    Object.assign(preferences, defaults, savedOptions.value)
     Object.assign(draft.value, { reset: true, patch: {}, status: 'dirty' })
   }
   function destroy() {
@@ -168,5 +168,5 @@ export function createTheme(monitor) {
     hover.removeEventListener('change', adapt)
     stopBackground()
   }
-  return { title, color, isAdmin, options, showHomePing, locations, setOption, reset, save, draft, destroy }
+  return { title, slogan, color, isAdmin, options, showHomePing, locations, setOption, reset, save, draft, destroy }
 }

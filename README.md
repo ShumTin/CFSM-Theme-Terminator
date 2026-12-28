@@ -38,11 +38,11 @@ https://github.com/ShumTin/CFSM-Theme-Terminator/tree/dist
 
 ## 界面预览
 
-截图使用示例节点和访客数据，点击可查看原图。桌面首页示例开启了标签常显和六条延迟线路。
+截图使用示例节点和访客数据，点击可查看原图。桌面首页示例开启了标签常显和六条延迟线路。顶部标语默认隐藏，浅色首页和手机首页展示了管理员[保存标语](#调整首页与外观)后的效果。
 
 | 浅色首页与曲线 | 地图与节点列表 |
 | :---: | :---: |
-| [![浅色首页与多线路延迟曲线](docs/preview/day.png)](docs/preview/day.png) | [![世界地图与节点列表](docs/preview/map.png)](docs/preview/map.png) |
+| [![浅色首页，站名右侧显示标语，下方是多线路延迟曲线](docs/preview/day.png)](docs/preview/day.png) | [![世界地图与节点列表](docs/preview/map.png)](docs/preview/map.png) |
 | **系统资源** | **延迟与丢包** |
 | [![八项系统资源历史图表](docs/preview/resources.png)](docs/preview/resources.png) | [![各线路的 Ping 曲线与独立丢包条](docs/preview/ping.png)](docs/preview/ping.png) |
 
@@ -50,8 +50,8 @@ https://github.com/ShumTin/CFSM-Theme-Terminator/tree/dist
 <summary>手机端预览 · 单列延迟与管理员显示设置</summary>
 
 <p align="center">
-  <a href="docs/preview/mobile.png"><img src="docs/preview/mobile.png" width="40%" alt="手机端首页，节点卡片的三条线路自动排成单列"></a>
-  <a href="docs/preview/settings.png"><img src="docs/preview/settings.png" width="38%" alt="手机端管理员显示设置，包含管理节点位置、延迟样式和线路顺序"></a>
+  <a href="docs/preview/mobile.png"><img src="docs/preview/mobile.png" width="40%" alt="手机端首页，标语紧贴站名下方，节点卡片的三条线路自动排成单列"></a>
+  <a href="docs/preview/settings.png"><img src="docs/preview/settings.png" width="37%" alt="手机端管理员显示设置，顶部标语留空，下方可管理节点位置、延迟样式和线路顺序"></a>
 </p>
 
 </details>
@@ -216,14 +216,14 @@ https://github.com/ShumTin/CFSM-Theme-Terminator/tree/dist
 
 ### 调整首页与外观
 
-点击页面右上角的滑杆图标打开 **显示设置**。面板内的修改立即预览，点击底部的 **保存** 后生效，保存失败可在原处重试。关闭面板会保留草稿，刷新页面会丢弃未保存的修改。[节点位置](#节点位置)需要单独点击 **保存并应用**。
+点击页面右上角的滑杆图标打开 **显示设置**。除顶部标语外，面板内的修改可立即预览，点击底部的 **保存** 后生效，保存失败可在原处重试。关闭面板会保留草稿，刷新页面会丢弃未保存的修改。[节点位置](#节点位置)需要单独点击 **保存并应用**。
 
 | 身份 | 保存外观后 | 点击「重置」并保存后 |
 | --- | --- | --- |
 | 访客 | 仅保存在当前浏览器 | 清除本地偏好，重新跟随站点 |
 | 管理员 | 同步为当前站点的默认设置 | 恢复主题内置默认值，保留已保存的节点位置和连线中心 |
 
-- **顶部标语**　管理员可在「显示设置 → 顶部标语」中修改顶栏居中的艺术字标语，留空并保存即可隐藏。访客仅查看，无法修改。
+- **顶部标语**　默认隐藏。管理员在「显示设置 → 顶部标语」中填写文字并保存成功后，标语会以小号宋体显示在站名右侧，窄屏下移至站名下方。清空并保存即可隐藏。访客仅查看，无法修改。
 - **首页布局**　可单独隐藏总览、地球与地图、节点分组、搜索与排序。展开「总览项目」可分别控制在线数、最高占用、流量、费用和到期信息。「总览最高」可选 CPU、内存或带宽。
 - **颜色模式**　可选深色、浅色或跟随站点。站点设为自动时跟随设备外观，也可在右上角快速切换深浅色。
 - **语言与单位**　界面跟随站点语言，后台设为自动时跟随浏览器。支持简体中文、繁体中文、英语、日语、印尼语、法语和西班牙语。网速可切换为 Mbps 或 MB/s。

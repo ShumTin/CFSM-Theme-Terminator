@@ -50,42 +50,20 @@ main{flex:1}
 .logo{justify-content:flex-start;padding-right:12px;color:var(--ink)}
 .logo img,.headright{flex:none}
 a.iconbutton{display:inline-flex;align-items:center;justify-content:center}
-/* 顶栏同行艺术标语：桌面端三列居中与标题同行，中等宽度优先保证标题完整，窄屏自动折行 */
-.head:has(#sloganBar){display:grid;grid-template-columns:minmax(auto,1fr) minmax(0,max-content) minmax(auto,1fr);column-gap:12px}
-.head:has(#sloganBar) .logo{justify-self:start;max-width:min(260px,42vw)}
-.head:has(#sloganBar) .headright{justify-self:end}
-.sloganBar{min-width:0;max-width:100%;text-align:center}
-.sloganText{
-  --art-font:"STXingkai","华文行楷","FZShuTi","方正舒体","STKaiti","华文楷体","Kaiti SC","KaiTi","楷体","Noto Serif SC","Songti SC",Georgia,serif;
-  display:inline-flex;align-items:center;justify-content:center;gap:12px;max-width:100%;min-width:0;
-  padding:3px 14px;border-radius:999px;
-  background:radial-gradient(ellipse at 50% 50%,#192c4654,transparent 78%)
+/* 标语紧跟站名，窄屏下移一行并与站名文字对齐。 */
+.head:has(#sloganBar) .logo{flex:none;max-width:45%;padding-right:0}
+.sloganBar{
+  min-width:0;margin:0 20px 0 16px;padding-left:16px;border-left:1px solid color-mix(in srgb,var(--muted) 33%,transparent);
+  font:400 14px/1.25 "Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  letter-spacing:.1em;color:var(--wall-ink,var(--muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
-.sloganText span{
-  font:400 clamp(18px,1.9vw,25px)/1.28 var(--art-font);letter-spacing:.09em;
-  background:linear-gradient(95deg,#ffd3a3 0%,#fff6eb 34%,#eef6ff 66%,#99ceff 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 2px 12px #58a6ff26);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
-}
-.sloganLine{
-  width:clamp(18px,4vw,52px);height:1px;flex:none;position:relative;
-  background:linear-gradient(90deg,transparent,#8db9f44d 55%,#ffc38e99)
-}
-.sloganLine:last-child{transform:scaleX(-1)}
-.sloganLine::after{
-  content:"";position:absolute;right:-2px;top:-1.5px;width:4px;height:4px;border-radius:50%;
-  background:#ffd7ae;box-shadow:0 0 8px #ffbe7e99
-}
-@media(max-width:950px){
-  .sloganLine{display:none}
-  .sloganText{padding-inline:6px}
-}
+.sloganBar+.headright{margin-left:auto}
 @media(max-width:680px){
-  .head:has(#sloganBar){height:auto;min-height:48px;grid-template-columns:minmax(0,1fr) auto;padding-bottom:4px}
-  .head:has(#sloganBar) .sloganBar{grid-column:1/-1;order:3}
-  .head:has(#sloganBar) .sloganText span{white-space:normal;text-wrap:balance;font-size:19px}
-  .head:has(#sloganBar) .headPanel{top:48px}
+  .head:has(#sloganBar){display:grid;grid-template-columns:minmax(0,1fr) auto;height:auto;padding-bottom:6px}
+  .head:has(#sloganBar) .logo{justify-self:start;align-items:flex-end;max-width:100%;height:40px;padding-bottom:2px}
+  .sloganBar{grid-area:2/1;margin:0 8px 0 25px;padding:0;border:0;font-size:13px;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+  .sloganBar+.headright{grid-area:1/2/3/3;align-self:start;margin-top:14px}
+  .head:has(#sloganBar) .headPanel{top:62px}
 }
 footer.wrap{padding:26px 0 20px;text-align:center;font-size:11px}
 footer a{color:var(--muted);text-decoration:none}
