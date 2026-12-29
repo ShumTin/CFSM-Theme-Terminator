@@ -59,15 +59,19 @@ export function regionOptions(cards: RegionCard[], regions: Record<string, { reg
   return options
 }
 
-export function regionGroups(options: Map<string, RegionOption>, query: string) {
+export function matchingRegions<T extends Pick<RegionOption, 'code' | 'name'>>(items: T[], query: string) {
   const term = query.trim().toLowerCase()
+  if (!term) return items
   const code = country(term)
-  const exact = code && options.get(code)
+  const exact = code && items.find(item => item.code === code)
+  if (exact) return [exact]
+  return items.filter(item => [item.code, item.name, regionName(item.code), regionName(item.code, 'en')]
+    .some(value => value.toLowerCase().includes(term)))
+}
+
+export function regionGroups(options: Map<string, RegionOption>, query: string) {
   const groups = new Map<string, Continent>()
-  for (const item of options.values()) {
-    if (exact && item !== exact) continue
-    if (term && !exact && ![item.code, item.name, regionName(item.code), regionName(item.code, 'en')]
-      .some(value => value.toLowerCase().includes(term))) continue
+  for (const item of matchingRegions([...options.values()], query)) {
     const key = item.continent
     let group = groups.get(key)
     if (!group) {

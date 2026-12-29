@@ -20,7 +20,8 @@
   max-height:calc(100dvh - 20px);padding:0;overflow:hidden;font:13px/1.45 var(--sans);border-radius:16px;box-shadow:0 15px 42px #0007,0 4px 12px #0003
 }
 [data-theme=light] #regionPicker{box-shadow:var(--menuShadow)}
-.regionContent{display:flex;flex-direction:column;max-height:inherit;padding:16px}
+#regionPicker[open]{display:flex;flex-direction:column}
+.regionContent{--chipHeight:28px;display:flex;flex-direction:column;min-height:0;padding:16px}
 .regionHead,.regionSearch,.regionFoot,.regionChips{display:flex;align-items:center;gap:8px}
 .regionHead{justify-content:space-between;margin-bottom:15px;flex:none}
 .regionHead h3{font-size:15px;font-weight:670;letter-spacing:.1px;white-space:nowrap}
@@ -32,32 +33,63 @@
 .regionClose{width:28px;height:32px;color:var(--regionMuted);border-radius:8px}
 .regionClose svg{width:18px;height:18px}
 .regionClose:hover{background:var(--regionHover);color:var(--regionInk)}
-.regionBody,.regionEmpty{height:calc(var(--regionRows) * (var(--regionRow) + 4px) - 4px);min-height:0;display:grid}
+.regionBody,.regionEmpty{
+  height:calc(var(--regionRows) * (var(--regionRow) + 4px) - 4px + var(--freeRows) * (var(--chipHeight) + 6px));
+  min-height:0;display:grid
+}
 .regionEmpty{place-items:center;color:var(--regionMuted)}
 .regionBody{grid-template-columns:101px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px}
 .regionBody:not(:lang(zh)){grid-template-columns:126px minmax(0,1fr)}
-.regionContinents,.regionChoices,.regionChips{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--regionLine) transparent}
+.regionContinents,.regionChoices,.regionSelectedList{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--regionLine) transparent}
 .regionContinents,.regionChoices{display:grid;align-content:start;gap:4px 6px}
 .regionContinents{grid-template-columns:minmax(0,1fr);padding-right:11px;border-right:1px solid var(--regionLine)}
-.regionChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
+.regionChoices{grid-template-columns:repeat(2,minmax(0,1fr));container-type:size}
+.regionAll{
+  grid-column:1/-1;justify-content:flex-start;gap:8px;min-height:var(--regionRow);padding:0 9px;
+  color:var(--regionMuted);font-weight:500;border-bottom:1px solid var(--regionLine);cursor:pointer
+}
+.regionAll input{flex:none;width:15px;height:15px;margin:0;accent-color:var(--regionActive);cursor:inherit}
+.regionAll:has(:checked,:indeterminate),.regionAll:hover{color:var(--regionActive)}
+@container (min-height:90px){
+  .regionAll{position:sticky;top:0;z-index:1;background:var(--regionSurface)}
+  .regionChoices button{scroll-margin-top:calc(var(--regionRow) + 4px)}
+}
 .regionBody button{height:var(--regionRow);padding:0 9px;gap:8px;justify-content:flex-start;border-radius:8px;font-weight:500;min-width:0;outline-offset:-2px}
 .regionBody:not(:lang(zh)) button{gap:5px;padding-inline:7px}
 #regionPicker .regionBody span{white-space:normal;text-align:left;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .regionChoices button{border:1px solid transparent}
-.regionBody button:hover,.regionChips button:hover{background:var(--regionHover);color:var(--regionInk)}
-.regionBody small{margin-left:auto;font:12px var(--mono);color:var(--regionMuted)}
+.regionBody button:hover,.regionChips button:hover,.regionSelectedList button:hover{background:var(--regionHover);color:var(--regionInk)}
+.regionBody small,.regionSelectedList small{margin-left:auto;font:12px var(--mono);color:var(--regionMuted)}
 .regionBody button[aria-pressed=true]{background:var(--regionTint);color:var(--regionActive)}
 .regionChoices button[aria-pressed=true]{border-color:var(--regionEdge)}
 .regionBody button[aria-pressed=true] small{color:inherit}
 #regionPicker .flag{width:18px;height:14px;border-radius:2px;box-shadow:0 0 0 1px #899cb322;flex:none}
 .regionChoices button svg:last-child{height:14px;width:14px;stroke-width:2.6}
-.regionFoot{flex:none;gap:15px;border-top:1px solid var(--regionLine);padding-top:13px;margin-top:14px}
-.regionChips{flex:1;min-width:0;gap:6px;height:36px}
-.regionChips button{flex:none;font-size:12px;gap:5px;border:1px solid var(--regionLine);border-radius:7px;height:28px;padding:0 7px;background:var(--regionSoft);max-width:100%;outline-offset:-2px}
-.regionChips button svg:last-child{color:var(--regionMuted);width:13px;height:13px}
-.regionClear{color:var(--regionMuted);font-size:12px}
+.regionFoot{flex:none;gap:15px;border-top:1px solid var(--regionLine);padding-top:8px;margin-top:14px;font-size:12px}
+.regionReview,.regionClear{height:28px}
+.regionReview{gap:5px;min-width:0;margin-right:auto;color:var(--regionActive)}
+.regionReview b,#regionSelection h3 b{font:500 13px var(--mono);color:var(--regionActive)}
+.regionReview svg{width:14px;height:14px}
+.regionChips{flex:none;flex-wrap:wrap;gap:6px;max-height:calc(2 * var(--chipHeight) + 6px);overflow:clip}
+.regionChips:has(button:not([hidden])){margin-top:6px}
+.regionChips.measuring button[hidden]{display:inline-flex!important}
+.regionChips button{flex:none;font-size:12px;gap:5px;border:1px solid var(--regionLine);border-radius:7px;height:var(--chipHeight);padding:0 7px;background:var(--regionSoft);max-width:100%;outline-offset:-2px}
+.regionChips .regionMore{width:46px;font:500 12px var(--mono);background:var(--regionTint);color:var(--regionActive);border-color:var(--regionEdge)}
+.regionChips button svg:last-child,.regionSelectedList button svg:last-child{color:var(--regionMuted);width:13px;height:13px}
+.regionClear{color:var(--regionMuted);flex:none}
 .regionCount{white-space:nowrap;font-size:12px;color:var(--regionMuted);border-left:1px solid var(--regionLine);padding-left:14px}
 .regionCount b{font:500 13px var(--mono);color:var(--regionActive);margin-left:3px}
+#regionSelection{
+  position:fixed;inset:0;margin:auto;width:450px;max-width:calc(100vw - 24px);max-height:min(480px,calc(100dvh - 24px));
+  overflow:hidden;padding:16px;border-radius:16px;background:var(--regionSurface);border-color:var(--regionLine);color:var(--regionInk)
+}
+#regionSelection[open]{display:flex;flex-direction:column}
+#regionSelection .regionHead{margin-bottom:11px}
+#regionSelection .regionSearch{width:100%;margin:0 0 12px;flex:none}
+.regionSelectedList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;min-height:0}
+.regionSelectedList button{min-width:0;min-height:var(--regionRow);padding:6px 8px;border:1px solid var(--regionLine);border-radius:8px;outline-offset:-2px}
+#regionSelection .regionSelectedList span{white-space:normal;text-align:left;overflow-wrap:anywhere}
+#regionSelection p{margin:auto;text-align:center;color:var(--regionMuted)}
 @media(min-width:761px){
   .regionSearch{margin-left:auto}
   .regionSearch:not(:lang(zh)){width:238px}
@@ -70,7 +102,7 @@
     border:0;border-top:1px solid var(--regionLine);border-radius:22px 22px 0 0;box-shadow:0 -6px 26px #0003
   }
   #regionPicker::backdrop{background:#03091859;backdrop-filter:none}
-  .regionContent{padding:9px 17px max(21px,env(safe-area-inset-bottom))}
+  .regionContent{--chipHeight:34px;padding:9px 17px max(21px,env(safe-area-inset-bottom))}
   .regionContent:before{content:"";flex:none;width:38px;height:4px;border-radius:3px;margin:0 auto 13px;background:color-mix(in srgb,var(--regionMuted) 52%,transparent)}
   .regionHead{margin-bottom:12px}
   .regionHead h3{font-size:16px}
@@ -82,17 +114,21 @@
   .regionBody:not(:lang(zh)) button{gap:4px;padding-inline:5px}
   .regionContinents{padding-right:8px}
   .regionChoices{gap:4px}
+  .regionAll{font-size:12px;gap:6px;padding-inline:5px}
   .regionBody button{font-size:12px;gap:6px;padding:0 7px}
   .regionBody small{font-size:11px}
   .regionChoices button svg:last-child{width:12px;height:12px}
-  .regionFoot{gap:13px;padding-top:14px}
+  .regionFoot{gap:13px}
+  .regionReview,.regionClear,#regionSelection .regionClose{height:36px}
+  #regionSelection .regionClose{width:36px}
+  .regionSelectedList button{padding:6px;font-size:12px;gap:5px}
+  #regionPicker.shortViewport .regionChips{display:none}
 }
 @media(max-width:409px){
   .regionBody:not(:lang(zh)) .regionChoices{grid-template-columns:minmax(0,1fr)}
-  .regionHead:not(:lang(zh)),.regionFoot:not(:lang(zh)){flex-wrap:wrap}
+  .regionHead:not(:lang(zh)){flex-wrap:wrap}
   .regionHead:not(:lang(zh)) .regionSearch{order:1;flex-basis:100%;margin:0}
-  .regionFoot:not(:lang(zh)){justify-content:flex-end}
-  .regionFoot:not(:lang(zh)) .regionChips:not(:empty){flex-basis:100%}
+  .regionSelectedList:not(:lang(zh)){grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:389px){
   #regionButton{gap:5px;padding:0 8px}
@@ -108,6 +144,7 @@
   .regionChips button{padding-inline:5px;gap:3px}
 }
 @media(max-width:359px){
+  .regionSelectedList{grid-template-columns:minmax(0,1fr)}
   .regionBody:lang(zh) .regionChoices button{gap:3px;padding-inline:3px}
   #regionPicker .regionChoices .flag{width:16px;height:12px}
   .regionChoices button svg:last-child{width:10px;height:10px}
