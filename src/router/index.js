@@ -10,7 +10,7 @@ export const router = createRouter({
     { name: 'server', path: '/server/:id', component: ServerDetail },
     { name: 'missing', path: '/:pathMatch(.*)*', component: { render: () => null } }
   ],
-  scrollBehavior(to, from, saved) {
+  scrollBehavior(to, _from, saved) {
     if (saved) return saved
     if (to.name === 'server' && to.query.probe) return false
     return { top: 0 }
@@ -24,7 +24,12 @@ export function routeTarget(route, count) {
   return { page: 'server', id: route.params.id, source }
 }
 
+/**
+ * @param {Pick<import('../utils/types').ServerRow, 'id' | 'source'>} row
+ * @param {string} [probe]
+ */
 export function serverLink(row, probe) {
+  /** @type {import('vue-router').LocationQueryRaw} */
   const query = {}
   if (row.source) query.site = row.source
   if (probe) query.probe = probe

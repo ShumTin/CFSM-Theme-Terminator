@@ -43,6 +43,7 @@ function series(line) {
   }
 }
 
+/** @returns {import('chart.js').ChartOptions<'line'>} */
 function config() {
   const grid = color.value === 'light' ? '#849bbd32' : '#879bbb24'
   const ink = color.value === 'light' ? '#657995' : '#92a6c3'

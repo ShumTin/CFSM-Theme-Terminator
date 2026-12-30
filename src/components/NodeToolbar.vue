@@ -7,7 +7,10 @@ import { includesStatus, matchesRegion, matchesScope, sortNames } from '../utils
 import { regionLabel } from '../utils/regionOptions'
 import RegionPicker from './RegionPicker.vue'
 
-const props = defineProps({ cards: Array, filter: Object, order: Object, count: Number, clearable: Boolean })
+const props = defineProps({
+  cards: /** @type {import('../composables/useServerCardData.js').ServerCardsProp} */ (Array),
+  filter: Object, order: Object, count: Number, clearable: Boolean
+})
 const emit = defineEmits(['sort', 'clear', 'quick'])
 const { options, setOption } = useTheme()
 const menu = ref('')
@@ -65,7 +68,8 @@ async function showSort() {
   box.style.maxHeight = Math.max(90, (above ? bounds.top : innerHeight - bounds.bottom) - 18) + 'px'
   box.style.left = Math.min(innerWidth - box.offsetWidth - 10, Math.max(10, bounds.right - box.offsetWidth)) + 'px'
   box.style.top = (above ? bounds.top - box.offsetHeight - 5 : bounds.bottom + 5) + 'px'
-  box.querySelector('[aria-checked=true]')?.focus({ preventScroll: true })
+  const selected = box.querySelector('[aria-checked=true]')
+  if (selected instanceof HTMLButtonElement) selected.focus({ preventScroll: true })
 }
 function outside(event) {
   if (menu.value === 'region') return !event.target.closest('#regionButton,#regionPicker')
@@ -104,7 +108,8 @@ function shortcut(event) {
     event.preventDefault()
     const buttons = [...document.querySelectorAll('#sortMenu button')]
     const step = event.key === 'ArrowDown' ? 1 : -1
-    buttons[(buttons.indexOf(document.activeElement) + step + buttons.length) % buttons.length]?.focus()
+    const next = buttons[(buttons.indexOf(document.activeElement) + step + buttons.length) % buttons.length]
+    if (next instanceof HTMLButtonElement) next.focus()
   }
 }
 function stop() {

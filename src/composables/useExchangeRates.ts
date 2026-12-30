@@ -1,23 +1,28 @@
-import { computed, shallowRef, watch, type Ref } from 'vue'
-import { dailyRates, type RateSnapshot } from '../utils/exchange'
+import { shallowRef, watch, type Ref } from 'vue'
+import { cachedRates, updateRates, type Rates } from '../utils/exchange'
 
-export function useExchangeRates(needed: Ref<boolean>, today: Ref<number>) {
-  const snapshot = shallowRef<RateSnapshot>()
+export function useExchangeRates(currencies: Ref<string[]>, today: Ref<number>) {
+  const rates = shallowRef<Rates>(new Map())
   const loading = shallowRef(false)
 
-  watch([needed, today], ([enabled, day], _, onCleanup) => {
-    if (!enabled) return
+  // 节点采样会频繁刷新金额，只有所需币种或日期变化时才重建计时器。
+  watch([() => currencies.value.join(','), today], ([key, day], _, onCleanup) => {
+    if (!key) return
+    const required = currencies.value
+    rates.value = cachedRates(day)
     let timer: number
     let stopped = false
+    const complete = () => required.every(code => rates.value.get(code)?.fetched === day)
+
     async function refresh() {
       clearTimeout(timer)
-      if (document.hidden || loading.value || day !== today.value || snapshot.value?.day === day) return
+      if (document.hidden || loading.value || day !== today.value || complete()) return
       loading.value = true
-      const result = await dailyRates(day)
+      const result = await updateRates()
       if (stopped) return
-      snapshot.value = result
+      rates.value = result
       loading.value = false
-      if (result?.day !== day) timer = window.setTimeout(refresh, 15 * 60000)
+      if (!complete()) timer = window.setTimeout(refresh, 15 * 60000)
     }
     void refresh()
     document.addEventListener('visibilitychange', refresh)
@@ -29,7 +34,5 @@ export function useExchangeRates(needed: Ref<boolean>, today: Ref<number>) {
     })
   }, { immediate: true })
 
-  const rates = computed(() => snapshot.value?.rates)
-  const stale = computed(() => snapshot.value && snapshot.value.day !== today.value)
-  return { rates, loading, stale }
+  return { rates, loading }
 }

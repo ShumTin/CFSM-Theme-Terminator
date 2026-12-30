@@ -1,6 +1,9 @@
 import { isRecord } from './config.js'
 import { lanes, noProbes } from './metrics.js'
 
+/** @import { DisplayOptions, StoredTheme } from './types' */
+
+/** @type {Readonly<DisplayOptions>} */
 export const defaults = Object.freeze({
   show_summary: true, show_globe: true, show_groups: true, show_toolbar: true,
   show_price: true, show_count: true, show_peak: true, show_month: true,
@@ -29,6 +32,7 @@ export function probeLayout(layout, count) {
 }
 
 export function readOptions(input, allowAdmin = true) {
+  /** @type {Partial<DisplayOptions>} */
   const options = {}
   if (!isRecord(input)) return options
   for (const [key, fallback] of Object.entries(defaults)) {
@@ -57,6 +61,7 @@ export function themeOptions(raw, changed) {
       if (Object.hasOwn(original, key)) previous[key] = original[key]
     }
   }
+  /** @type {StoredTheme} */
   const terminator = { ...previous, ...readOptions(changed) }
   if (typeof terminator.slogan === 'string') terminator.slogan = terminator.slogan.trim()
   // 重置时移除站点指定的模式，让每台设备重新使用自己的默认值。

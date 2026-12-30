@@ -1,4 +1,4 @@
-export function readBases(meta = document.querySelector('meta[name="apiBase"]')?.content) {
+export function readBases(meta = document.querySelector('meta[name="apiBase"]')?.getAttribute('content')) {
   const urls = String(meta || '').split(',').map(value => value.trim()).filter(Boolean)
   if (!urls.length) urls.push(location.origin)
   const origins = urls.map(value => {
@@ -19,6 +19,7 @@ export function validId(value) {
   return typeof value === 'string' && /^[a-zA-Z0-9._:-]{1,64}$/.test(value) && value !== 'all'
 }
 
+/** @returns {value is Record<string, unknown>} */
 export const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value)
 
 export function readLocal(key) {

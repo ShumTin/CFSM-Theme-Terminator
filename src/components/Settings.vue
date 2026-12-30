@@ -8,7 +8,7 @@ import OptionRow from './OptionRow.vue'
 import ProbePicker from './ProbePicker.vue'
 
 const emit = defineEmits(['close'])
-const { isAdmin, options, draft, save, reset, setOption, locations } = useTheme()
+const { isAdmin, options, draft, save, reset, previewOption, locations } = useTheme()
 const { canEdit, choices } = locations
 const { detail } = useMonitor()
 const root = ref()
@@ -25,6 +25,11 @@ const summary = computed(() => ({
   show_expiry: t('最近到期', 'Next expiry')
 }))
 
+/** @param {Event} event */
+function editSlogan(event) {
+  const input = event.currentTarget
+  if (input instanceof HTMLInputElement) previewOption('slogan', input.value)
+}
 function editLocations() {
   emit('close')
   document.getElementById('prefs')?.focus({ preventScroll: true })
@@ -46,10 +51,9 @@ onMounted(() => unfoldSettings(root.value))
           <label for="sloganInput">{{ t('顶部标语', 'Slogan') }}</label>
           <div class="sloganField">
             <input id="sloganInput" type="text" maxlength="120" autocomplete="off"
-                   :value="options.slogan" :placeholder="t('留空则隐藏顶部标语', 'Leave blank to hide')"
-                   @input="setOption('slogan', $event.target.value, false)">
+                   :value="options.slogan" :placeholder="t('留空则隐藏顶部标语', 'Leave blank to hide')" @input="editSlogan">
             <button v-if="options.slogan" type="button" class="clearSlogan"
-                    :aria-label="t('清空标语', 'Clear slogan')" @click="setOption('slogan', '', false)">
+                    :aria-label="t('清空标语', 'Clear slogan')" @click="previewOption('slogan', '')">
               <Icon name="X" />
             </button>
           </div>

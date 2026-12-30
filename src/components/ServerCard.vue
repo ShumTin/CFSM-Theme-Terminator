@@ -12,7 +12,9 @@ import ProbeStrip from './ProbeStrip.vue'
 import Flag from './Flag.vue'
 import AssetIcon from './AssetIcon.vue'
 
-const props = defineProps({ card: { type: Object, required: true } })
+const props = defineProps({
+  card: { type: /** @type {import('vue').PropType<import('../composables/useServerCardData.js').ServerCardData>} */ (Object), required: true }
+})
 defineEmits(['locate'])
 const { options, showHomePing } = useTheme()
 const router = useRouter()

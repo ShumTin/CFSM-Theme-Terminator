@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useTheme } from '../composables/useTheme.js'
+import { useMonitor } from '../composables/useMonitor.js'
 import { liveProbes } from '../composables/useServerCardData.js'
 import { t } from '../utils/language.js'
 import { probeLayout } from '../utils/preferences.js'
@@ -12,11 +13,12 @@ import AssetIcon from './AssetIcon.vue'
 const props = defineProps({ row: { type: Object, required: true } })
 defineEmits(['probe'])
 const { options } = useTheme()
+const { dayTime } = useMonitor()
 const join = (...fields) => fields.filter(value => value !== '' && value != null).join(' · ')
 const probes = computed(() => liveProbes(props.row))
-const usage = computed(() => traffic(props.row))
-const days = computed(() => expireDays(props.row))
-const bill = computed(() => options.show_price ? billing(props.row) : null)
+const usage = computed(() => traffic(props.row, dayTime.value))
+const days = computed(() => expireDays(props.row, dayTime.value))
+const bill = computed(() => options.show_price ? billing(props.row, dayTime.value) : null)
 const addresses = computed(() => [props.row.ip_v4 === '1' ? 'IPv4' : '', props.row.ip_v6 === '1' ? 'IPv6' : ''].filter(Boolean))
 const tags = computed(() => {
   const row = props.row

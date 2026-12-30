@@ -8,7 +8,7 @@ import { probeLayout } from '../utils/preferences.js'
 import { bindDrag, moveRoute, rowPosition, settleRows, sortableRows } from '../utils/drag'
 
 const { source, rows } = useMonitor()
-const { options, setOption } = useTheme()
+const { options, previewOption } = useTheme()
 const list = ref()
 const modes = computed(() => ({ auto: t('自动', 'Auto'), all: t('全部', 'All'), pick: t('自选', 'Pick') }))
 const mode = computed(() => !options.ping_probes ? 'auto' : options.ping_probes.includes('*') ? 'all' : 'pick')
@@ -21,7 +21,7 @@ const selected = computed(() => chosenLanes(available.value, options.ping_probes
 const ordered = computed(() => [...selected.value, ...available.value.filter(item => !selected.value.includes(item))])
 const layout = computed(() => probeLayout(options.ping_layout, ordered.value.length))
 
-function apply(value) { setOption('ping_probes', value, false) }
+function apply(value) { previewOption('ping_probes', value) }
 function pick(selection) {
   if (!selection.length) return noProbes
   const result = selection.map(line => line.id)

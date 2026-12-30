@@ -1,12 +1,4 @@
-import type { Lane, Measurement } from './types'
-
-interface ProbeLine {
-  id: Lane
-  name: string
-  ping: Measurement
-  loss: Measurement
-  points: { ts: number; ping: Measurement; loss: Measurement }[]
-}
+import type { Measurement, ProbeLine } from './types'
 
 interface Tick { index: number; ts: number; x: number }
 interface Dot { x: number; y: number }

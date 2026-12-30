@@ -19,7 +19,7 @@
 
 /* 总览、白昼地球和地图 */
 [data-theme=light] #overviewStats .statBlock:not([hidden])~.statBlock{border-color:var(--line)}
-[data-theme=light] :is(.statTitle,.states button,.statVolumes small,.summaryNode small,.statTitle svg,.summaryLink>svg){color:var(--muted)}
+[data-theme=light] :is(.statTitle,.states button,.statVolumes small,.statTitle svg,.summaryLink>svg){color:var(--muted)}
 [data-theme=light] #total,[data-theme=light] .summaryNode{color:#314a66}
 [data-theme=light] .slash{color:var(--faint)}
 [data-theme=light] .states .down{background:#fff4f5;border-color:#f2d4db;color:#934255}
@@ -27,7 +27,7 @@
 [data-theme=light] .states button:is(:hover,[aria-pressed=true]){color:var(--tone)}
 [data-theme=light] .summaryLink:hover :is(.summaryNode,svg){color:var(--rx)}
 [data-theme=light] #trafficSum,[data-theme=light] #monthAmounts:not([hidden])+#lifetimeAmounts,[data-theme=light] #billingStats .statNote{color:var(--muted)}
-[data-theme=light] #peakValue.hot,[data-theme=light] .soon{color:var(--slow)}
+[data-theme=light] .soon{color:var(--slow)}
 [data-theme=light] .mapGlow{stroke:#ffffff45;stroke-width:3}
 [data-theme=light] .mapRoute{stroke:#205d9eaf}
 [data-theme=light] .mapLinks .warn .mapRoute{stroke:#975005cc}

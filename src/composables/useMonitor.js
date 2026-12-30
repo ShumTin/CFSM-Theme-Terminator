@@ -47,7 +47,8 @@ export function createMonitor() {
   const historyLoading = shallowRef(false)
   const source = computed(() => sources[active.value?.source ?? 0])
   const rows = computed(() => sources.flatMap(site => site.rows || []))
-  const today = shallowRef(beijingDay())
+  const dayTime = shallowRef(Date.now())
+  const today = computed(() => beijingDay(dayTime.value))
   const stats = computed(() => sources.reduce((sum, site) => ({
     online: sum.online + Number(site.stats?.online ?? 0),
     offline: sum.offline + Number(site.stats?.offline ?? 0),
@@ -228,10 +229,10 @@ export function createMonitor() {
     }
   }
 
-  // 没有新采样时，首页的剩余天数和参考汇率也要一起跨日。
+  // 首页和详情共用北京时间零点，即使离线节点没有新采样也能更新天数。
   function syncDay() {
     const now = Date.now()
-    today.value = beijingDay(now)
+    dayTime.value = now
     midnight = setTimeout(syncDay, nextMidnight(now) - now)
   }
 
@@ -257,7 +258,7 @@ export function createMonitor() {
     recent = []
     hours.value = 0.167
     points.value = []
-    if (visible && target?.page === 'home') syncDay()
+    if (visible && target) syncDay()
     for (const site of forPage()) void start(site, generation)
     // 直达其他站点的详情时，已登录主站的管理员也需要读取站点级的位置覆盖。
     const primary = sources[0]
@@ -270,7 +271,7 @@ export function createMonitor() {
     if (visible === !document.hidden) return
     visible = !document.hidden
     if (!visible) return suspend()
-    if (active.value?.page === 'home') syncDay()
+    if (active.value) syncDay()
     for (const site of forPage()) if (!site.paused) void start(site, generation)
   }
 
@@ -293,6 +294,6 @@ export function createMonitor() {
   }
 
   return { sources, active, source, detail, points, hours, historyError, historyLoading,
-    rows, stats, today, navigate, selectHours, resume, destroy, forPage,
+    rows, stats, today, dayTime, navigate, selectHours, resume, destroy, forPage,
     loadPrimaryRows: () => dashboard(sources[0], generation) }
 }

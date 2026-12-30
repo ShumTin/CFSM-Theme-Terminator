@@ -22,7 +22,10 @@ const place = computed(() => {
   return city || regionLabel(point.code)
 })
 const panel = ref()
-const probe = computed(() => route.query.probe === 'all' || lanes.includes(route.query.probe) ? route.query.probe : '')
+const probe = computed(() => {
+  const id = route.query.probe
+  return typeof id === 'string' && (id === 'all' || lanes.includes(id)) ? id : ''
+})
 function back() {
   if (history.state?.fromDashboard && history.state?.back === '/') router.back()
   else router.push({ name: 'home' })

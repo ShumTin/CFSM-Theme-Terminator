@@ -6,7 +6,12 @@ import { regions } from '../utils/regions.js'
 import { matchingRegions, regionGroups, regionLabel, regionOptions } from '../utils/regionOptions'
 import Flag from './Flag.vue'
 
-const props = defineProps({ anchor: HTMLElement, cards: Array, selected: Set, count: Number })
+const props = defineProps({
+  anchor: HTMLElement,
+  cards: /** @type {import('../composables/useServerCardData.js').ServerCardsProp} */ (Array),
+  selected: /** @type {import('vue').PropType<Set<string>>} */ (Set),
+  count: Number
+})
 const emit = defineEmits(['close'])
 const dialog = ref()
 const backdrop = backdropClick(dismiss)
@@ -37,7 +42,9 @@ const active = computed(() => groups.value.find(group => group.key === continent
 const continentOptions = computed(() => allGroups.value.find(group => group.key === active.value?.key)?.options ?? [])
 const selectedInContinent = computed(() => continentOptions.value.filter(item => props.selected.has(item.code)).length)
 const allSelected = computed(() => selectedInContinent.value === continentOptions.value.length)
-const selectedRegions = computed(() => [...props.selected].map(code => options.value.get(code) || { code, name: regionLabel(code), count: 0 }))
+const selectedRegions = computed(() => [...props.selected].map(code => options.value.get(code) || {
+  code, name: regionLabel(code), count: 0, row: undefined
+}))
 const reviewed = computed(() => matchingRegions(selectedRegions.value, reviewQuery.value))
 const searchHint = computed(() => t('搜索地区名称或代码', 'Search by name or code'))
 const reviewHint = computed(() => t('搜索已选地区', 'Search selected regions'))

@@ -65,7 +65,7 @@ function limitBytes(raw) {
   const power = match[2] ? 'kmgtp'.indexOf(match[2].toLowerCase()) + 1 : 3
   return Number(match[1]) * 1024 ** power
 }
-export function traffic(row) {
+export function traffic(row, now = Date.now()) {
   if (row.sys?.show_tf === false) return null
   const rx = number(row.net_rx_monthly)
   const tx = number(row.net_tx_monthly)
@@ -75,7 +75,7 @@ export function traffic(row) {
   if (kind === 'dl') used = rx
   else if (kind === 'ul') used = tx
   else if (rx != null && tx != null) used = kind === 'max' ? Math.max(rx, tx) : rx + tx
-  return { rx, tx, used, limit, ratio: ratio(used, limit), reset: nextReset(row.reset_day) }
+  return { rx, tx, used, limit, ratio: ratio(used, limit), reset: nextReset(row.reset_day, now) }
 }
 
 export function sumField(rows, key) {

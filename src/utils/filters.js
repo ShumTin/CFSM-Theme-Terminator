@@ -19,7 +19,10 @@ export function matchesRegion(card, codes) {
 export function matchesScope(card, filter) {
   if (filter.group && card.group !== filter.group) return false
   if (!includesStatus(card, filter.status)) return false
-  return filter.query.trim().toLowerCase().split(/\s+/).every(word => card.search.includes(word))
+  const query = filter.query.trim()
+  if (!query) return true
+  const name = card.city.toLowerCase()
+  return query.toLowerCase().split(/\s+/).every(word => name.includes(word))
 }
 export function matchesCard(card, filter) {
   return matchesRegion(card, filter.codes) && matchesScope(card, filter)

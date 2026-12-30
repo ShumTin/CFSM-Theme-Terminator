@@ -32,12 +32,12 @@ export function createApi(http) {
 
   async function save(merge) {
     if (!http.loggedIn()) throw new ApiError(0, 'loginRequired')
-    const current = await http.request('/api/config', { keepalive: true })
+    const current = await http.requestForSave('/api/config')
     if (current?.authorization === false) throw new ApiError(401, 'loginRequired')
     if (!isRecord(current?.theme_options)) throw new ApiError(0, 'invalidResponse')
     const options = merge(current.theme_options)
     const body = JSON.stringify({ theme_options: options })
-    const result = await http.request('/api/theme_options', { method: 'POST', body, keepalive: true })
+    const result = await http.requestForSave('/api/theme_options', { method: 'POST', body })
     if (result?.success !== true) throw new ApiError(0, 'saveFailed')
     return result.theme_options ?? options
   }

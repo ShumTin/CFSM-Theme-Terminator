@@ -5,11 +5,11 @@ import {number} from './metrics.js'
 import type {Server,Station} from './types'
 
 type City=[lat:number,lon:number,...names:string[]]
-interface Location extends Station {code:string,city?:string,zh?:string}
+export interface Location extends Station {code:string,city?:string,zh?:string,isRegionCenter?:boolean}
 interface SavedLocation {cc:string,lat:number,lng:number,city?:string,'zh-Hans'?:string}
 type NodeKey={key:string,id:string,name:string,source:number}
 type Overrides=Map<string,unknown>
-type LocationChanges=Map<string,SavedLocation|null>
+export type LocationChanges=Map<string,SavedLocation|null>
 export class InvalidLocations extends Error {}
 type LocationFields=Pick<Server,'name'|'tags'|'server_group'> & {public_remark?:string,remark?:string}
 const catalog=cities as unknown as Record<string,City[]>
@@ -161,10 +161,9 @@ function position(latValue:unknown,lonValue:unknown,code:string):Location|undefi
 function customPosition(value:unknown,code:string){
   if(Array.isArray(value)&&value.length===2)return position(value[0],value[1],code)
   if(isRecord(value)){
-    const item=value as Record<string,unknown>
-    const point=position(item.lat,item.lng??item.lon,country(item.cc)||code)
-    if(point&&typeof item.city==='string')point.city=item.city
-    if(point&&typeof item['zh-Hans']==='string')point.zh=item['zh-Hans']
+    const point=position(value.lat,value.lng??value.lon,country(value.cc)||code)
+    if(point&&typeof value.city==='string')point.city=value.city
+    if(point&&typeof value['zh-Hans']==='string')point.zh=value['zh-Hans']
     return point
   }
   if(typeof value==='string'&&value.trim())return findCity(value,code)??findCity(value,'')

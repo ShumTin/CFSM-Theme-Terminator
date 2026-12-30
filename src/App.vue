@@ -45,7 +45,9 @@ function escape(event) {
   settingsOpen.value = false
 }
 
-useOutsideClick(settingsOpen, event => !event.target.closest('#panel,#prefs'), () => { settingsOpen.value = false })
+useOutsideClick(settingsOpen, event => event.target instanceof Element && !event.target.closest('#panel,#prefs'), () => {
+  settingsOpen.value = false
+})
 
 function home() {
   if (route.name === 'home') backToTop()

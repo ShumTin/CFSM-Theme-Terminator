@@ -3,19 +3,18 @@ import { beijingDay } from './format.js'
 import { money } from './usage.js'
 
 type Amounts = ReadonlyMap<string, number>
-interface Quote { rate: number; date: string }
-type Rates = Map<string, Quote>
-export interface RateSnapshot { day: number; rates: Rates }
+interface Quote { base: 'USD'; quote: string; rate: number; date: string; fetched: number }
+export type Rates = Map<string, Quote>
 
 const cacheKey = 'terminator.rates:USD'
 const dayMs = 86400000
 const maxAgeDays = 7
-let snapshot: RateSnapshot | undefined
-let pending: Promise<RateSnapshot | undefined> | undefined
+let cache: { day: number; data: Quote[] } | undefined
+let pending: Promise<Rates> | undefined
 
-function parseRates(data: unknown, today: number): Rates | undefined {
-  if (!Array.isArray(data)) return
+function parseRates(data: unknown, today: number, fetched = today) {
   const rates: Rates = new Map()
+  if (!Array.isArray(data)) return rates
   for (const item of data) {
     if (item?.base !== 'USD' || typeof item.quote !== 'string' || !/^[A-Z]{3}$/.test(item.quote)) continue
     const { quote, date, rate } = item
@@ -23,86 +22,80 @@ function parseRates(data: unknown, today: number): Rates | undefined {
     if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue
     const published = Date.parse(date) / dayMs
     if (!Number.isFinite(published) || published > today || today - published > maxAgeDays) continue
-    rates.set(quote, { rate, date })
+    if (new Date(published * dayMs).toISOString().slice(0, 10) !== date) continue
+    // 旧缓存只有整表获取日。合并缺失币种时保留原获取日，不能把旧报价当成今日更新。
+    const received = Number.isInteger(item.fetched) && item.fetched <= fetched ? item.fetched : fetched
+    rates.set(quote, { base: 'USD', quote, rate, date, fetched: received })
   }
-  if (!rates.size) return
-  rates.set('USD', { rate: 1, date: '' })
   return rates
 }
 
-function readSnapshot(today: number): RateSnapshot | undefined {
+export function cachedRates(today: number): Rates {
   try {
-    const cached = JSON.parse(readLocal(cacheKey) || 'null')
-    if (!Number.isInteger(cached?.day) || cached.day > today || today - cached.day > maxAgeDays) return
-    const rates = parseRates(cached.data, today)
-    if (rates) return { day: cached.day, rates }
+    const saved = cache ?? JSON.parse(readLocal(cacheKey) || 'null')
+    if (Number.isInteger(saved?.day) && saved.day <= today && today - saved.day <= maxAgeDays) {
+      return parseRates(saved.data, today, saved.day)
+    }
   } catch {}
+  return new Map()
 }
 
-async function fetchSnapshot(): Promise<RateSnapshot | undefined> {
+async function fetchRates() {
   // 固定请求美元基准表，不发送节点、金额、站点凭证或页面路径。
   const response = await fetch('https://api.frankfurter.dev/v2/rates?base=USD', {
     credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store',
     signal: AbortSignal.timeout(5000)
   })
-  if (!response.ok) return
+  if (!response.ok) throw new Error('汇率请求失败')
   const data = await response.json()
   const day = beijingDay()
-  const rates = parseRates(data, day)
-  if (!rates) return
-  writeLocal(cacheKey, JSON.stringify({ day, data }))
-  return { day, rates }
+  const fresh = parseRates(data, day)
+  const rates = cachedRates(day)
+  if (!fresh.size) return rates
+  for (const [code, quote] of fresh) rates.set(code, quote)
+  cache = { day, data: [...rates.values()] }
+  writeLocal(cacheKey, JSON.stringify(cache))
+  return rates
 }
 
-export async function dailyRates(day: number) {
-  if (snapshot?.day === day) return snapshot
-  const cached = readSnapshot(day)
-  if (cached?.day === day) {
-    snapshot = cached
-    return cached
+export function updateRates() {
+  pending ??= fetchRates().catch(() => cachedRates(beijingDay())).finally(() => { pending = undefined })
+  return pending
+}
+
+export function requiredCurrencies(items: { amounts: Amounts }[]) {
+  const codes = new Set<string>()
+  for (const { amounts } of items) {
+    for (const [code, amount] of amounts) {
+      if (amount === 0) continue
+      // 两行都要展示，美元是基准币种，无需单独报价。
+      codes.add('CNY')
+      if (code !== 'USD' && /^[A-Z]{3}$/.test(code)) codes.add(code)
+    }
   }
-  pending ??= fetchSnapshot().catch(() => undefined).finally(() => { pending = undefined })
-  snapshot = await pending ?? cached
-  return snapshot
+  return [...codes].sort()
 }
 
-export function needsConversion(amounts: Amounts) {
-  // 即使所有节点使用同一种货币，另一行也需要换算。
-  for (const amount of amounts.values()) if (amount !== 0) return true
-  return false
-}
-
-function currencyTotal(amounts: Amounts, currency: string, rates?: Rates) {
-  const target = rates?.get(currency)
+function currencyTotal(amounts: Amounts, currency: string, rates: Rates) {
+  const rate = (code: string) => code === 'USD' ? 1 : rates.get(code)?.rate
+  const target = rate(currency)
   let total = 0
   for (const [code, amount] of amounts) {
     if (code === currency || amount === 0) {
       total += amount
       continue
     }
-    const source = rates?.get(code)
+    const source = rate(code)
     // 缺少任一必需汇率时不展示部分总额。
     if (!source || !target) return null
-    total += amount * (target.rate / source.rate)
+    total += amount * (target / source)
   }
   return Number.isFinite(total) ? money(total, currency) : null
 }
 
-function rateHint(amounts: Amounts, rates: Rates) {
-  const codes = new Set(['CNY'])
-  for (const [code, amount] of amounts) if (amount !== 0) codes.add(code)
-  const lines = []
-  for (const code of codes) {
-    const quote = rates.get(code)
-    if (quote?.date) lines.push('1 USD = ' + quote.rate + ' ' + code + ' · ' + quote.date)
-  }
-  return lines.length ? ['Frankfurter', ...lines].join('\n') : undefined
-}
-
-export function moneySummary(amounts: Amounts, primary: 'CNY' | 'USD', rates?: Rates) {
+export function moneySummary(amounts: Amounts, primary: 'CNY' | 'USD', rates: Rates) {
   // 两种总额都从未舍入的原始金额计算，偏好只决定展示顺序。
   const cny = currencyTotal(amounts, 'CNY', rates)
   const usd = currencyTotal(amounts, 'USD', rates)
-  const hint = rates && (cny || usd) && needsConversion(amounts) ? rateHint(amounts, rates) : undefined
-  return primary === 'CNY' ? { first: cny, second: usd, hint } : { first: usd, second: cny, hint }
+  return primary === 'CNY' ? { first: cny, second: usd } : { first: usd, second: cny }
 }

@@ -8,7 +8,10 @@ import { delayLabel, delayTone, expireText, isMeterHot, loadText, lossLabel, meg
 import { t } from '../utils/language.js'
 import Flag from './Flag.vue'
 
-defineProps({ cards: Array, order: Object })
+defineProps({
+  cards: /** @type {import('../composables/useServerCardData.js').ServerCardsProp} */ (Array),
+  order: Object
+})
 defineEmits(['sort'])
 const router = useRouter()
 const { options, showHomePing } = useTheme()

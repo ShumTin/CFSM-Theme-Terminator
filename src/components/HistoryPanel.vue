@@ -73,8 +73,8 @@ defineExpose({ focusProbe })
 <template>
   <div id="chartControls" ref="controls">
     <div id="chartType" v-segment="type" class="segments" role="group" :aria-label="t('图表类型', 'Chart type')">
-      <button data-value="resource" data-chart="resource" @click="type = 'resource'">{{ t('资源', 'Resources') }}</button>
-      <button data-value="ping" data-chart="ping" @click="type = 'ping'">Ping</button>
+      <button data-value="resource" @click="type = 'resource'">{{ t('资源', 'Resources') }}</button>
+      <button data-value="ping" @click="type = 'ping'">Ping</button>
     </div>
     <div id="chartRanges" v-segment="hours" class="segments" role="group" :aria-label="t('图表时段', 'Time range')">
       <button v-for="value in range" :key="value" :data-value="value" @click="selectHours(value)">{{ rangeLabel(value) }}</button>

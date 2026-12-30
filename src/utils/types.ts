@@ -1,6 +1,13 @@
 export type Lane = 'ct' | 'cu' | 'cm' | 'bd' | 'node_1' | 'node_2' | 'node_3' | 'node_4'
 export type Measurement = number | null | false
 type WindowPoint = { ts: number } & Partial<Record<Lane, Measurement>>
+export interface ProbeLine {
+  id: Lane
+  name: string
+  ping: Measurement
+  loss: Measurement
+  points: { ts: number; ping: Measurement; loss: Measurement }[]
+}
 export interface Station { lat:number; lon:number }
 export interface Preferences {
   theme: 'light' | 'dark'
@@ -12,6 +19,36 @@ export interface Preferences {
   ping_style: 'blocks' | 'compact' | 'chart'
   ping_probes: string
 }
+
+// 保存的偏好还允许跟随站点颜色和设备默认标签模式。
+export interface DisplayOptions extends Omit<Preferences, 'theme' | 'labels'> {
+  theme: Preferences['theme'] | 'auto'
+  labels: Preferences['labels'] | null
+  hero_peak: 'cpu' | 'mem' | 'net'
+  primary_currency: 'CNY' | 'USD'
+  speed_unit: 'Mbps' | 'bytes'
+  layout: 'cards' | 'list'
+  show_summary: boolean
+  show_globe: boolean
+  show_groups: boolean
+  show_toolbar: boolean
+  show_price: boolean
+  show_count: boolean
+  show_peak: boolean
+  show_month: boolean
+  show_total: boolean
+  show_spend: boolean
+  show_value: boolean
+  show_expiry: boolean
+  show_ping: boolean
+  show_visitor: boolean
+}
+
+export interface StoredTheme extends Partial<DisplayOptions> {
+  custom_coordinates?: string | Record<string, unknown>
+  hub_location?: string
+}
+
 interface DiskIO {
   read_bps?: number
   write_bps?: number
@@ -46,6 +83,7 @@ interface Metrics extends Partial<Record<`ping_${Lane}` | `loss_${Lane}`, Measur
   boot_time?: number | string
   last_updated?: number
   timestamp?: number
+  sample_timestamp?: number
 }
 export interface Server extends Metrics {
   id: string
@@ -70,8 +108,23 @@ export interface Server extends Metrics {
   ping?: WindowPoint[]
   loss?: WindowPoint[]
 }
+// 列表和详情在接口数据上补充站点、状态和显示选项。
+export interface ServerRow extends Server {
+  key: string
+  source: number
+  origin: string
+  server_group: string
+  online: boolean
+  sys: {
+    show_expire?: boolean
+    show_price?: boolean
+    show_tf?: boolean
+    latency_window?: { hours?: number }
+  }
+  windows?: Pick<ProbeLine, 'id' | 'points'>[]
+}
 export interface Samples {
   serverId: string
   reportTs?: number
-  samples: {ts: number; data?: Metrics; payload?: Metrics; metrics?: Metrics}[]
+  samples: {ts?: number; timestamp?: number; data?: Metrics; payload?: Metrics; metrics?: Metrics}[]
 }

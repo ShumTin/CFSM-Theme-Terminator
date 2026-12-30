@@ -15,7 +15,10 @@ import { t } from '../utils/language.js'
 import preview from '../assets/earth-preview.webp'
 import Flag from './Flag.vue'
 
-const props = defineProps({ cards: { type: Array, required: true }, filtered: { type: Set, required: true } })
+const props = defineProps({
+  cards: { type: /** @type {import('../composables/useServerCardData.js').ServerCardsProp} */ (Array), required: true },
+  filtered: { type: /** @type {import('vue').PropType<Set<string>>} */ (Set), required: true }
+})
 const router = useRouter()
 const { color, options, setOption } = useTheme()
 const projection = ref(options.projection)
@@ -587,8 +590,8 @@ defineExpose({ locate })
       </button>
     </div>
     <div v-segment="options.projection" class="modes" role="group" :aria-label="t('节点分布', 'Location')">
-      <button data-mode="globe" data-value="globe" :aria-label="t('地球', 'Globe')" @click="setOption('projection', 'globe')"><Icon name="Globe" /></button>
-      <button data-mode="map" data-value="map" :aria-label="t('地图', 'Map')" @click="setOption('projection', 'map')"><Icon name="Map" /></button>
+      <button data-value="globe" :aria-label="t('地球', 'Globe')" @click="setOption('projection', 'globe')"><Icon name="Globe" /></button>
+      <button data-value="map" :aria-label="t('地图', 'Map')" @click="setOption('projection', 'map')"><Icon name="Map" /></button>
     </div>
     <div v-if="!region" id="tools" :inert="unfolding">
       <button id="reset" :aria-label="t('恢复初始视角', 'Reset view')" @click="reset"><Icon name="LocateFixed" /></button>

@@ -5,7 +5,10 @@ import { clockTime, delayLabel, delayTone, localTime, lossLabel } from '../utils
 import { t } from '../utils/language.js'
 import { probeChart } from '../utils/probeChart'
 
-const props = defineProps({ lines: { type: Array, required: true }, hours: Number })
+const props = defineProps({
+  lines: { type: /** @type {import('vue').PropType<import('../utils/types').ProbeLine[]>} */ (Array), required: true },
+  hours: Number
+})
 defineEmits(['select'])
 const { color } = useTheme()
 const colors = computed(() => color.value === 'light'
@@ -46,7 +49,7 @@ function step(delta) {
       <span class="curveReading">
         <strong :class="line.tone">{{ line.value }}</strong>
         <small v-if="line.loss === null" class="high">{{ t('丢包', 'Loss') }}</small>
-        <small v-else-if="line.loss >= 1" :class="{ high: line.loss >= 10, mid: line.loss >= 3 && line.loss < 10 }">
+        <small v-else-if="typeof line.loss === 'number' && line.loss >= 1" :class="{ high: line.loss >= 10, mid: line.loss >= 3 && line.loss < 10 }">
           {{ lossLabel(Math.round(line.loss)) }}
         </small>
       </span>

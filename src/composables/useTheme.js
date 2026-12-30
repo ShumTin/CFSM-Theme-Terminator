@@ -15,8 +15,16 @@ function localOptions(key) {
   catch { return {} }
 }
 
+// 只移除已保存且未被再次修改的字段，快捷操作不能确认面板里的重置。
+function remainingChanges(job, saved) {
+  if (job.patch === saved) return null
+  if (!job.patch || job.reset) return job.patch
+  const entries = Object.entries(job.patch).filter(([key, value]) => saved[key] !== value)
+  return entries.length ? Object.fromEntries(entries) : null
+}
+
 function configuredBackground() {
-  const address = document.querySelector('meta[name="backgroundImage"]')?.content
+  const address = document.querySelector('meta[name="backgroundImage"]')?.getAttribute('content')
   if (!address) return
   try {
     const url = new URL(address, location.href)
@@ -61,6 +69,7 @@ function observeBackground() {
 export function createTheme(monitor) {
   const system = matchMedia('(prefers-color-scheme: dark)')
   const hover = matchMedia('(hover: hover)')
+  /** @type {{ prefersDark?: boolean, canHover?: boolean }} */
   const device = reactive({})
   const injected = document.title
   // 设备默认值只参与显示，管理员保存其他选项时不能把它同步给所有设备。
@@ -115,46 +124,64 @@ export function createTheme(monitor) {
     Object.assign(preferences, defaults, savedOptions.value, local, draft.value.patch)
   }, { immediate: true })
 
-  async function save() {
+  async function persist(patch) {
     const target = site.value
     const job = draft.value
-    const patch = job.patch
-    if (!patch || job.status === 'saving') return
     const admin = target.http.loggedIn()
-    job.status = 'saving'
+    const resetLocal = job.reset && job.patch === patch
+    if (job.patch === patch) job.status = 'saving'
     try {
       if (admin) {
         await write(target, raw => themeOptions(raw, patch))
       } else {
         const key = storage(target.origin)
-        const next = job.reset ? patch : { ...localOptions(key), ...patch }
+        const next = resetLocal ? patch : { ...localOptions(key), ...patch }
         if (!writeLocal(key, Object.keys(next).length ? JSON.stringify(next) : null)) throw new Error('localStorage')
       }
-      if (job.patch !== patch) return
-      job.patch = null
+      job.patch = remainingChanges(job, patch)
+      if (job.patch) {
+        // 还有草稿时上方的 watchEffect 不会更新首屏颜色。
+        if (patch.theme && patch.theme !== 'auto') writeLocal('terminator.color:' + target.origin, patch.theme)
+        return
+      }
       job.reset = false
       job.status = admin ? 'server' : 'local'
     } catch {
-      if (job.patch === patch) job.status = 'error'
+      if (job.patch === patch || Object.entries(patch).some(([key, value]) => job.patch?.[key] === value)) {
+        job.status = 'error'
+      }
     }
   }
 
-  function change(patch, quick) {
-    if (!site.value.config) return
+  function save() {
     const job = draft.value
-    // 快捷按钮沿用即时保存，不能顺带提交面板里尚未确认的改动。
-    const immediate = quick && job.status !== 'dirty' && job.status !== 'error'
-    Object.assign(preferences, patch)
-    job.patch = { ...job.patch, ...patch }
-    job.status = 'dirty'
-    if (immediate) void save()
+    if (job.patch && job.status !== 'saving') return persist(job.patch)
   }
 
-  function setOption(key, value, quick = true) {
-    if (key === 'slogan' && !isAdmin.value) return
+  function change(patch) {
+    const job = draft.value
+    Object.assign(preferences, patch)
+    job.patch = job.patch ? { ...job.patch, ...patch } : patch
+    job.status = 'dirty'
+  }
+
+  function updateOption(key, value, apply) {
+    const target = site.value
+    if (!target.config || (key === 'slogan' && !isAdmin.value)) return
     const patch = readOptions({ [key]: value })
-    if (key === 'theme') transitionTheme(() => change(patch, quick))
-    else change(patch, quick)
+    if (key === 'theme') transitionTheme(() => { if (site.value === target) apply(patch) })
+    else apply(patch)
+  }
+
+  function previewOption(key, value) {
+    updateOption(key, value, change)
+  }
+
+  function setOption(key, value) {
+    updateOption(key, value, patch => {
+      change(patch)
+      void persist(patch)
+    })
   }
 
   function reset() {
@@ -168,5 +195,5 @@ export function createTheme(monitor) {
     hover.removeEventListener('change', adapt)
     stopBackground()
   }
-  return { title, slogan, color, isAdmin, options, showHomePing, locations, setOption, reset, save, draft, destroy }
+  return { title, slogan, color, isAdmin, options, showHomePing, locations, setOption, previewOption, reset, save, draft, destroy }
 }

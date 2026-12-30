@@ -33,6 +33,7 @@ export function createHttp(origin, index, challenge) {
 
   async function send(path, init, proof = {}) {
     init.signal?.throwIfAborted()
+    /** @type {Record<string, string>} */
     const headers = { Accept: 'application/json', ...proof }
     const token = jwt()
     if (token) headers.Authorization = 'Bearer ' + token
@@ -40,14 +41,7 @@ export function createHttp(origin, index, challenge) {
     const response = await fetch(origin + path, {
       ...init, headers, credentials: 'same-origin', redirect: 'error', cache: 'no-store'
     })
-    if (response.status === 401) {
-      // 保存失败时保留草稿，允许在面板里重试。
-      if (path !== '/api/theme_options') {
-        writeLocal(jwtKey, null)
-        enterAdmin(origin)
-      }
-      throw new ApiError(401, 'loginRequired')
-    }
+    if (response.status === 401) throw new ApiError(401, 'loginRequired')
     if (response.status === 403) {
       if (config?.turnstile_enabled === true && (!proof['X-Turnstile-Verified'] || ticket === proof['X-Turnstile-Verified'])) remember('')
       throw new ApiError(403, 'verificationFailed')
@@ -64,10 +58,7 @@ export function createHttp(origin, index, challenge) {
     const result = await send('/api/config', {})
     if (!isRecord(result) || typeof result.is_public !== 'boolean') throw new ApiError(0, 'invalidResponse')
     config = result
-    if (!config.is_public && !jwt()) {
-      enterAdmin(origin)
-      throw new ApiError(401, 'loginRequired')
-    }
+    if (!config.is_public && !jwt()) throw new ApiError(401, 'loginRequired')
     if (config.turnstile_enabled === true) {
       if (result.turnstile_verified) remember(result.turnstile_verified)
       else ticket = readLocal(verifiedKey) || ''
@@ -110,6 +101,15 @@ export function createHttp(origin, index, challenge) {
     }
   }
 
+  // 仅正常浏览时跳转登录。保存前读配置、验证和写入失败都应留在编辑页。
+  function handleReadError(error) {
+    if (error.status === 401) {
+      writeLocal(jwtKey, null)
+      enterAdmin(origin)
+    }
+    throw error
+  }
+
   function socketAddress(scope) {
     const url = new URL('/api/ws', origin)
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
@@ -118,5 +118,10 @@ export function createHttp(origin, index, challenge) {
     return url.href
   }
 
-  return { settings, request, socketAddress, loggedIn: () => !!jwt() && config?.authorization !== false }
+  return {
+    settings: () => settings().catch(handleReadError),
+    request: (path, init) => request(path, init).catch(handleReadError),
+    requestForSave: (path, init) => request(path, { ...init, keepalive: true }),
+    socketAddress, loggedIn: () => !!jwt() && config?.authorization !== false
+  }
 }

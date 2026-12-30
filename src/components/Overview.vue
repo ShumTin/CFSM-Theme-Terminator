@@ -8,15 +8,18 @@ import { serverLink } from '../router/index.js'
 import { t } from '../utils/language.js'
 import { expireText, percent, speed, volume } from '../utils/format.js'
 import { sumField, sumMoney } from '../utils/usage.js'
-import { moneySummary, needsConversion } from '../utils/exchange'
+import { moneySummary, requiredCurrencies } from '../utils/exchange'
 import Flag from './Flag.vue'
 import VisitorCard from './VisitorCard.vue'
 
-const props = defineProps({ cards: { type: Array, required: true }, status: String })
+const props = defineProps({
+  cards: { type: /** @type {import('../composables/useServerCardData.js').ServerCardsProp} */ (Array), required: true },
+  status: String
+})
 defineEmits(['quick'])
 const router = useRouter()
 const { options } = useTheme()
-const { stats, sources, today } = useMonitor()
+const { active, stats, sources, today } = useMonitor()
 const peak = computed(() => {
   const key = options.hero_peak === 'net' ? 'speed' : options.hero_peak
   const card = props.cards.filter(row => row.row.online && row[key] != null)
@@ -49,9 +52,10 @@ const charges = computed(() => {
   return items.map(item => ({ ...item, amounts: sumMoney(props.cards, item.key) }))
     .filter(item => item.amounts.size)
 })
-const needsRates = computed(() => !!(sources[0].config || sources[0].error) &&
-  charges.value.some(item => needsConversion(item.amounts)))
-const { rates, loading, stale } = useExchangeRates(needsRates, today)
+// 首页会被缓存，进入详情后应立即停止汇率重试。
+const currencies = computed(() => active.value?.page === 'home' && (sources[0].config || sources[0].error)
+  ? requiredCurrencies(charges.value) : [])
+const { rates, loading } = useExchangeRates(currencies, today)
 const rateStatus = computed(() => loading.value ? t('换算中…', 'Converting…') : t('汇率不可用', 'Rates unavailable'))
 const billingStats = computed(() => charges.value.map(item => ({
   ...item, ...moneySummary(item.amounts, options.primary_currency, rates.value)
@@ -98,15 +102,11 @@ const visible = computed(() => options.show_summary && sources.some(site => site
         </div>
       </div>
       <div v-if="billingStats.length" id="billingStats" class="statBlock">
-        <div v-for="item in billingStats" :id="item.id" :key="item.id" class="statItem"
-             :data-tip="item.hint" :tabindex="item.hint ? 0 : undefined">
+        <div v-for="item in billingStats" :id="item.id" :key="item.id" class="statItem">
           <div class="statTitle"><Icon :name="item.icon" />{{ item.title }}</div>
           <div v-if="item.first" class="statValue">{{ item.first }}</div>
           <div v-else class="rateStatus">{{ rateStatus }}</div>
-          <div v-if="item.first || item.second" class="statNote">
-            {{ item.second || rateStatus }}
-            <span v-if="item.hint && stale"> · {{ t('缓存汇率', 'Cached rates') }}</span>
-          </div>
+          <div v-if="item.first || item.second" class="statNote">{{ item.second || rateStatus }}</div>
         </div>
       </div>
       <div v-if="expiry" id="expiryStat" class="statBlock statItem">

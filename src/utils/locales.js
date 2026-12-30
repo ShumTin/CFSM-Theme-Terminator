@@ -125,7 +125,6 @@ export const messages = {
   'Remaining value': ['剩餘價值', '残存価値', 'Nilai tersisa', 'Valeur restante', 'Valor restante'],
   'Converting…': ['換算中…', '換算中…', 'Mengonversi…', 'Conversion…', 'Convirtiendo…'],
   'Rates unavailable': ['匯率不可用', '為替レートなし', 'Kurs tidak tersedia', 'Taux indisponibles', 'Cambio no disponible'],
-  'Cached rates': ['快取匯率', '保存済みレート', 'Kurs tersimpan', 'Taux en cache', 'Tipos guardados'],
   'Next expiry': ['最近到期', '次回の期限', 'Terdekat', 'Prochaine fin', 'Próximo venc.'],
   'Auto': ['自動', '自動', 'Otomatis', 'Auto', 'Auto'],
   'Pick': ['自選', '選択', 'Pilih', 'Choix', 'Elegir'],

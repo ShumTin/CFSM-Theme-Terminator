@@ -3,6 +3,7 @@ import { ApiError } from '../utils/http.js'
 
 export const challenge = shallowRef(null)
 let queue = Promise.resolve()
+/** @type {Promise<TurnstileApi> | undefined} */
 let script
 
 export function askChallenge(key, origin) {

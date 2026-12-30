@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { isRecord } from '../utils/config.js'
 import { country } from '../utils/format.js'
 import { coordinateOverrides, locationOverride, serverLocation, updateLocations } from '../utils/locations'
 import { siteOptions, themeOptions } from '../utils/preferences.js'
@@ -40,6 +41,7 @@ export function createLocations(monitor, write) {
     editing.value = ''
   }
 
+  /** @param {import('../utils/locations').LocationChanges} changes */
   async function save(changes) {
     if (!changes.size) return
     if (!canEdit.value) throw new Error('无权修改节点位置')
@@ -53,7 +55,7 @@ export function createLocations(monitor, write) {
       const row = choices.value.find(item => item.key === key)
       if (!row) throw new Error('节点已不可用')
       const saved = overrideFor(row)
-      if (change ? saved?.lat !== change.lat || saved?.lng !== change.lng || saved?.cc !== change.cc : saved != null) {
+      if (change ? !isRecord(saved) || saved.lat !== change.lat || saved.lng !== change.lng || saved.cc !== change.cc : saved != null) {
         throw new Error('位置未保存')
       }
     }
