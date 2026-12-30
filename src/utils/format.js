@@ -96,6 +96,12 @@ export function loadText(input) {
 function beijing(timestamp) {
   return new Date(timestamp + offset).toISOString()
 }
+export function beijingDay(now = Date.now()) {
+  return Math.floor((now + offset) / day)
+}
+export function nextMidnight(now) {
+  return (beijingDay(now) + 1) * day - offset
+}
 export function localTime(timestamp) {
   const time = millis(timestamp)
   return time ? beijing(time).slice(5, 19).replace('-', '/').replace('T', ' ') : '—'
@@ -116,7 +122,7 @@ export function expireDays(row, now = Date.now()) {
   if (!/^\d{4}-\d{2}-\d{2}/.test(date)) return null
   const deadline = Date.parse(date.slice(0, 10) + 'T00:00:00+08:00')
   if (!Number.isFinite(deadline)) return null
-  return Math.round((deadline - Date.parse(beijing(now).slice(0, 10) + 'T00:00:00+08:00')) / day)
+  return beijingDay(deadline) - beijingDay(now)
 }
 
 export function expireText(days) {

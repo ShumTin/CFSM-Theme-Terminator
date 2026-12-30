@@ -1,5 +1,6 @@
 import { computed, inject, shallowReactive, shallowRef } from 'vue'
 import { readBases, validId } from '../utils/config.js'
+import { beijingDay, nextMidnight } from '../utils/format.js'
 import { createApi } from '../utils/api.js'
 import { createHttp, ApiError } from '../utils/http.js'
 import { connectStream, createBuffer, subscriptions } from '../utils/liveSocket.js'
@@ -46,6 +47,7 @@ export function createMonitor() {
   const historyLoading = shallowRef(false)
   const source = computed(() => sources[active.value?.source ?? 0])
   const rows = computed(() => sources.flatMap(site => site.rows || []))
+  const today = shallowRef(beijingDay())
   const stats = computed(() => sources.reduce((sum, site) => ({
     online: sum.online + Number(site.stats?.online ?? 0),
     offline: sum.offline + Number(site.stats?.offline ?? 0),
@@ -56,6 +58,7 @@ export function createMonitor() {
   let visible = !document.hidden
   let generation = 0
   let expiry
+  let midnight
   let request
   let recent = []
 
@@ -225,10 +228,18 @@ export function createMonitor() {
     }
   }
 
+  // 没有新采样时，首页的剩余天数和参考汇率也要一起跨日。
+  function syncDay() {
+    const now = Date.now()
+    today.value = beijingDay(now)
+    midnight = setTimeout(syncDay, nextMidnight(now) - now)
+  }
+
   function suspend() {
     generation++
     buffer.cancel()
     clearTimeout(expiry)
+    clearTimeout(midnight)
     for (const site of sources) {
       stop(site)
       site.loading = false
@@ -246,6 +257,7 @@ export function createMonitor() {
     recent = []
     hours.value = 0.167
     points.value = []
+    if (visible && target?.page === 'home') syncDay()
     for (const site of forPage()) void start(site, generation)
     // 直达其他站点的详情时，已登录主站的管理员也需要读取站点级的位置覆盖。
     const primary = sources[0]
@@ -258,6 +270,7 @@ export function createMonitor() {
     if (visible === !document.hidden) return
     visible = !document.hidden
     if (!visible) return suspend()
+    if (active.value?.page === 'home') syncDay()
     for (const site of forPage()) if (!site.paused) void start(site, generation)
   }
 
@@ -280,6 +293,6 @@ export function createMonitor() {
   }
 
   return { sources, active, source, detail, points, hours, historyError, historyLoading,
-    rows, stats, navigate, selectHours, resume, destroy, forPage,
+    rows, stats, today, navigate, selectHours, resume, destroy, forPage,
     loadPrimaryRows: () => dashboard(sources[0], generation) }
 }

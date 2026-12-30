@@ -46,11 +46,11 @@ function makeCard(row, selection, override) {
 }
 
 export function useServerCardData() {
-  const { rows } = useMonitor()
+  const { rows, today } = useMonitor()
   const { options, locations } = useTheme()
   const cache = new WeakMap()
   return computed(() => {
-    const signature = [options.ping_probes, language.value, Math.floor((Date.now() + 28800000) / 86400000)].join('|')
+    const signature = [options.ping_probes, language.value, today.value].join('|')
     return rows.value.map(row => {
       const override = locations.overrideFor(row)
       const old = cache.get(row)

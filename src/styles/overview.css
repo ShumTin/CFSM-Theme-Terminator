@@ -44,12 +44,13 @@ body[data-tab=overview]{min-height:calc(100dvh + var(--statusScroll,0px))}
 #monthAmounts:not([hidden])+#lifetimeAmounts i{display:none}
 #monthAmounts:not([hidden])+#lifetimeAmounts small{font:inherit;color:inherit}
 #monthAmounts:not([hidden])+#lifetimeAmounts>span>span{display:inline}
-#billingStats .statValue{margin-top:5px;font:500 clamp(19px,5.5cqw,23px)/1.25 Space;letter-spacing:-.02em}
-#billingStats .statNote{margin-top:3px;font:12px/1.5 var(--sans);color:#94a6bd}
-#billingStats:has(>[hidden]){grid-template-columns:1fr}
-#billingStats:has(>[hidden]) .statItem{display:flex;align-items:center;gap:10px}
-#billingStats:has(>[hidden]) .statValue{margin:0 0 0 auto;font-size:18px}
-#billingStats:has(>[hidden]) .statNote{margin-top:0}
+#billingStats .statValue{margin-top:5px;font:500 clamp(19px,5.5cqw,23px)/1.25 Space;letter-spacing:-.02em;white-space:normal;overflow-wrap:anywhere}
+#billingStats .statItem[data-tip]{cursor:help}
+#billingStats .rateStatus{margin-top:5px;font-size:13px;line-height:24px;white-space:normal}
+#billingStats .statNote{margin-top:3px;font:13px/1.4 var(--sans);color:#a7b6ca;white-space:normal;overflow-wrap:anywhere}
+#billingStats .statItem:only-child{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:10px;text-align:right}
+#billingStats .statItem:only-child .statValue{margin-top:0;font-size:18px}
+#billingStats .statItem:only-child .statNote{grid-column:2}
 /* 地球画布的边缘直接透出页面背景，节点标签和控件不参与渐隐。 */
 #space{--unfold:0;--spread:clamp(0,(var(--unfold) - .16)*1.6,1)}
 #space.flat{--unfold:1}

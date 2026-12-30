@@ -6,8 +6,17 @@ const cycleDays = {
   week: 7, month: 30, thirty_days: 30, quarter: 90, half_year: 180, year: 365,
   two_years: 730, three_years: 1095, four_years: 1460, five_years: 1825
 }
-const symbols = { CNY: '¥', USD: 'US$', HKD: 'HK$', GBP: '£', EUR: '€', JPY: 'JP¥' }
-const aliases = { '¥': 'CNY', '￥': 'CNY', RMB: 'CNY', '$': 'USD', 'US$': 'USD', 'HK$': 'HKD', '£': 'GBP', '€': 'EUR', 'JP¥': 'JPY' }
+const symbols = {
+  CNY: '¥', USD: 'US$', HKD: 'HK$', GBP: '£', EUR: '€', JPY: 'JP¥', AUD: 'A$', CAD: 'C$',
+  SGD: 'S$', NZD: 'NZ$', CHF: '₣', KRW: '₩', INR: '₹', THB: '฿', VND: '₫', PHP: '₱',
+  IDR: 'Rp', MYR: 'RM', TRY: '₺', ILS: '₪', BDT: '৳', PKR: '₨', MNT: '₮', RUB: '₽',
+  BRL: 'R$', SEK: 'kr', PLN: 'zł', UAH: '₴', KZT: '₸', ZAR: 'R', NGN: '₦', AED: 'د.إ',
+  SAR: '﷼', GTQ: 'Q', MXN: 'Mex$', TWD: 'NT$'
+}
+const aliases = {
+  ...Object.fromEntries(Object.entries(symbols).map(([code, symbol]) => [symbol.toUpperCase(), code])),
+  '￥': 'CNY', 'CN¥': 'CNY', RMB: 'CNY', '$': 'USD', '¥JPY': 'JPY', 'CA$': 'CAD'
+}
 
 export function cycleLabel(value) {
   const labels = {
@@ -39,17 +48,15 @@ export function billing(row, now = Date.now()) {
   return { free, currency, monthly, value, price: cost }
 }
 
-// 没有汇率接口，按原币种分别汇总，禁止把不同货币直接相加。
-export function sumMoney(rows, key, primary) {
+// 按币种合并以减少重复换算，保留完整精度直到总额展示。
+export function sumMoney(rows, key) {
   const sums = new Map()
   for (const { bill } of rows) {
     if (!bill || bill.free || bill[key] == null) continue
     const currency = bill.currency
     sums.set(currency, (sums.get(currency) || 0) + bill[key])
   }
-  return [...sums.entries()]
-    .sort(([a], [b]) => (b === primary) - (a === primary) || a.localeCompare(b))
-    .map(([currency, value]) => money(value, currency))
+  return sums
 }
 
 function limitBytes(raw) {
