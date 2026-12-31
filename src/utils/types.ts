@@ -23,6 +23,7 @@ export interface Preferences {
 // 保存的偏好还允许跟随站点颜色和设备默认标签模式。
 export interface DisplayOptions extends Omit<Preferences, 'theme' | 'labels'> {
   theme: Preferences['theme'] | 'auto'
+  font_style: 'theme' | 'system'
   labels: Preferences['labels'] | null
   hero_peak: 'cpu' | 'mem' | 'net'
   primary_currency: 'CNY' | 'USD'

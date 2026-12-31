@@ -109,6 +109,7 @@ export function createTheme(monitor) {
   watchEffect(() => {
     language.value = languageFor(site.value.config?.default_language, navigator.language)
     document.documentElement.lang = language.value
+    document.documentElement.dataset.font = options.font_style
     if (site.value.config) {
       document.documentElement.dataset.theme = color.value
       document.documentElement.style.colorScheme = color.value

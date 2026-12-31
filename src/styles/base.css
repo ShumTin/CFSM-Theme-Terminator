@@ -1,7 +1,13 @@
 @font-face{font-family:Manrope;src:url("@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2") format('woff2');font-weight:200 800;font-display:swap}
 @font-face{font-family:Space;src:url("@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2") format('woff2');font-weight:300 700;font-display:swap}
 @font-face{font-family:Mono;src:url("@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2") format('woff2');font-weight:400 600;font-display:swap}
-:root{--bg:#080c13;--ink:#f1f5fb;--muted:#9ba6b9;--line:#222a36;--faint:#78869b;--accent:#ff9c63;--rx:#65c1ff;--tx:#ff9c63;--ok:#61e3c1;--slow:#ffc062;--down:#ff6e72;--sans:Manrope,"Microsoft YaHei UI","PingFang SC",sans-serif;--mono:Mono,monospace;--max:1440px;--margin:5vw}
+:root{--bg:#080c13;--ink:#f1f5fb;--muted:#9ba6b9;--line:#222a36;--faint:#78869b;--accent:#ff9c63;--rx:#65c1ff;--tx:#ff9c63;--ok:#61e3c1;--slow:#ffc062;--down:#ff6e72;--max:1440px;--margin:5vw}
+:root{
+  --sans:Manrope,"Microsoft YaHei UI","PingFang SC",sans-serif;
+  --display:Space;--mono:Mono,monospace;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif
+}
+:root[data-font=system]{--sans:system-ui,sans-serif;--display:var(--sans);--mono:var(--sans);--serif:var(--sans)}
 *{box-sizing:border-box}
 body,h1,h2,h3,p,dialog,form{margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
@@ -19,7 +25,7 @@ svg{display:block;flex:none}
 header{background:transparent;position:relative;z-index:3}
 .head,.headright,.bar,.filters,.states,.modes,#tools,.tag,.rowname{display:flex;align-items:center}
 .head{height:56px;justify-content:space-between}
-.logo{min-height:38px;font:600 16px/1.25 Space;letter-spacing:-.3px;gap:5px}
+.logo{min-height:38px;font:600 16px/1.25 var(--display);letter-spacing:-.3px;gap:5px}
 .headright{gap:12px}
 [data-theme=dark] #themeToggle svg:last-child,[data-theme=light] #themeToggle svg:first-child{display:none}
 .iconbutton{width:32px;height:32px;border-radius:7px;color:#acb6c6}

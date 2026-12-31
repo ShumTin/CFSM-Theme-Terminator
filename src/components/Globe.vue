@@ -441,7 +441,7 @@ async function loadPreview() {
   }
   sync()
 }
-watch([markers, () => options.labels, () => options.mapHub], position, { flush: 'post' })
+watch([markers, () => options.labels, () => options.mapHub, () => options.font_style], position, { flush: 'post' })
 watch(selected, cards => {
   if (!region.value) return
   if (!cards.length) {

@@ -31,7 +31,8 @@ body:has(.headPanel) #space:not(.flat) #earth{touch-action:pan-y pinch-zoom}
 @media(prefers-reduced-motion:reduce){.prefToggle input:before{transition:none}}
 .prefToggle:has(:disabled){opacity:.44;cursor:default}
 .prefLine,#settingsRoot .routeHeading{margin-top:7px}
-.prefLine:has(#theme){margin:0 0 6px}
+.prefLine:has(#theme){margin-top:0}
+.prefLine:has(#font_style){margin-bottom:6px}
 .prefSlogan{display:grid;gap:6px;margin:8px 0 6px}
 .prefSlogan label{justify-content:flex-start;color:#c6d1e1}
 .sloganField{display:flex;align-items:center;height:31px;padding:0 4px 0 10px;border-radius:8px;background:#0a111c;border:1px solid #263245}

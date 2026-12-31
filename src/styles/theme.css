@@ -53,7 +53,7 @@ a.iconbutton{display:inline-flex;align-items:center;justify-content:center}
 .head:has(#sloganBar) .logo{flex:none;max-width:45%;padding-right:0}
 .sloganBar{
   min-width:0;margin:0 20px 0 16px;padding-left:16px;border-left:1px solid color-mix(in srgb,var(--muted) 33%,transparent);
-  font:400 14px/1.25 "Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  font:400 14px/1.25 var(--serif);
   letter-spacing:.1em;color:var(--wall-ink,var(--muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
 .sloganBar+.headright{margin-left:auto}

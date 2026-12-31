@@ -9,14 +9,14 @@ export const defaults = Object.freeze({
   show_price: true, show_count: true, show_peak: true, show_month: true,
   show_total: true, show_spend: true, show_value: true, show_expiry: true,
   show_ping: true, show_visitor: true, auto_rotate: true,
-  theme: 'auto', slogan: '',
+  theme: 'auto', font_style: 'theme', slogan: '',
   hero_peak: 'mem', primary_currency: 'CNY', speed_unit: 'Mbps',
   projection: 'globe', labels: null, layout: 'cards',
   ping_layout: 'auto', ping_style: 'blocks', ping_probes: ''
 })
 
 const available = {
-  theme: ['auto', 'dark', 'light'], hero_peak: ['cpu', 'mem', 'net'],
+  theme: ['auto', 'dark', 'light'], font_style: ['theme', 'system'], hero_peak: ['cpu', 'mem', 'net'],
   primary_currency: ['CNY', 'USD'], speed_unit: ['Mbps', 'bytes'],
   projection: ['globe', 'map'], labels: ['auto', 'all', 'off'],
   layout: ['cards', 'list'], ping_layout: ['auto', 'grid', 'rows'], ping_style: ['blocks', 'chart', 'compact']

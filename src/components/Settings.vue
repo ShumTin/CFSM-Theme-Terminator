@@ -47,6 +47,7 @@ onMounted(() => unfoldSettings(root.value))
     <div class="prefScroll">
       <section>
         <OptionRow field="theme" :label="t('颜色模式', 'Theme')" :items="{ auto: t('跟随站点', 'Site'), dark: t('深色', 'Dark'), light: t('浅色', 'Light') }" />
+        <OptionRow field="font_style" :label="t('字体风格', 'Font style')" :items="{ theme: t('主题字体', 'Theme font'), system: t('系统字体', 'System font') }" />
         <div v-if="isAdmin" class="prefSlogan">
           <label for="sloganInput">{{ t('顶部标语', 'Slogan') }}</label>
           <div class="sloganField">

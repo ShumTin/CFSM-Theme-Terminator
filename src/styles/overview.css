@@ -13,11 +13,11 @@
 .states .ok{min-height:38px;color:inherit;font:inherit}
 .states .ok[aria-pressed=true] #online{color:var(--ok)}
 .states .ok .dot{width:8px;height:8px;margin:0 3px 0 2px}
-#online{font:600 34px/1 Space;letter-spacing:-.04em;color:var(--ink)}
-.slash{font:400 20px/1 Space;color:#5e7088}
-#total{font:500 22px/1 Space;color:#c1cede}
+#online{font:600 34px/1 var(--display);letter-spacing:-.04em;color:var(--ink)}
+.slash{font:400 20px/1 var(--display);color:#5e7088}
+#total{font:500 22px/1 var(--display);color:#c1cede}
 .states .down{font-size:12px;gap:6px;color:#c4cedc;line-height:26px;padding-inline:10px;border-radius:15px;background:#ff79790b;border:1px solid #ff97972b}
-.states .down strong{font:500 14px/1 Space;color:#ffc0c1}
+.states .down strong{font:500 14px/1 var(--display);color:#ffc0c1}
 .states .down .dot{width:6px;height:6px}
 .states button:is(:hover,[aria-pressed=true]){color:#fff}
 .summaryLink{width:100%;min-height:26px;gap:9px;justify-content:flex-start;text-align:left}
@@ -32,7 +32,7 @@
 #peakNode[data-metric=net] #peakValue{font-size:13px}
 #trafficSum{margin-left:auto;color:#96a8bf;font-size:12px}
 .statVolumes,#billingStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gutter)}
-.statVolumes{margin-top:6px;font:500 clamp(23px,6.8cqw,28px)/1.23 Space;letter-spacing:-.03em}
+.statVolumes{margin-top:6px;font:500 clamp(23px,6.8cqw,28px)/1.23 var(--display);letter-spacing:-.03em}
 .statVolumes>span{gap:5px}
 .statVolumes svg{width:.78em;height:.78em}
 .statVolumes b{font-weight:inherit}
@@ -42,7 +42,7 @@
 #monthAmounts:not([hidden])+#lifetimeAmounts i{display:none}
 #monthAmounts:not([hidden])+#lifetimeAmounts>span>span{display:inline}
 #billingStats{cursor:default}
-#billingStats .statValue{margin-top:5px;font:500 clamp(19px,5.5cqw,23px)/1.25 Space;letter-spacing:-.02em;white-space:normal;overflow-wrap:anywhere}
+#billingStats .statValue{margin-top:5px;font:500 clamp(19px,5.5cqw,23px)/1.25 var(--display);letter-spacing:-.02em;white-space:normal;overflow-wrap:anywhere}
 #billingStats .rateStatus{margin-top:5px;font-size:13px;line-height:24px;white-space:normal}
 #billingStats .statNote{margin-top:3px;font:13px/1.4 var(--sans);color:#a7b6ca;white-space:normal;overflow-wrap:anywhere}
 #billingStats .statItem:only-child{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:10px;text-align:right}

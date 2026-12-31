@@ -8,7 +8,7 @@ import { t } from '../utils/language.js'
 Chart.register(LineController, LineElement, PointElement, LinearScale, Filler)
 
 const props = defineProps({ spec: { type: Object, required: true }, join: Boolean })
-const { color } = useTheme()
+const { color, options } = useTheme()
 const canvas = ref()
 const cursor = shallowRef(null)
 const times = computed(() => [...new Set(props.spec.lines.flatMap(line => line.values.map(point => point.x)))].sort((a, b) => a - b))
@@ -47,7 +47,7 @@ function series(line) {
 function config() {
   const grid = color.value === 'light' ? '#849bbd32' : '#879bbb24'
   const ink = color.value === 'light' ? '#657995' : '#92a6c3'
-  const font = { family: 'Mono, monospace', size: 10 }
+  const font = { family: getComputedStyle(canvas.value).getPropertyValue('--mono').trim(), size: 10 }
   const start = times.value[0] ?? 0
   const end = times.value.at(-1) ?? 0
   const axis = { border: { display: false }, grid: { color: grid, drawTicks: false } }
@@ -114,7 +114,7 @@ function arrow(event) {
   show(times.value[Math.min(times.value.length - 1, Math.max(0, index + step))])
 }
 
-watch([() => props.spec, () => props.join, color], draw, { flush: 'post' })
+watch([() => props.spec, () => props.join, color, () => options.font_style], draw, { flush: 'post' })
 onMounted(() => {
   draw()
   window.addEventListener('scroll', hide, true)

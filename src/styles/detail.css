@@ -9,7 +9,7 @@ body[data-tab=detail] main{background:radial-gradient(ellipse 56% 320px at 75% 2
 .identityTop{gap:16px;flex-wrap:wrap}
 #detailName{font-size:30px;line-height:1.25;color:var(--ink);font-weight:650;letter-spacing:-.03em;gap:11px;outline:none}
 #detailName .flag{width:32px;height:23px;border-radius:4px}
-#detailName small{font:500 25px/1 Space;letter-spacing:-.8px;color:#beccde}
+#detailName small{font:500 25px/1 var(--display);letter-spacing:-.8px;color:#beccde}
 .nodeLabels{gap:7px;flex-wrap:wrap}
 .nodeLabels span{display:inline-flex;align-items:center;white-space:nowrap;min-height:23px;color:#b2c2d8;border:1px solid #2b3749;border-radius:15px;padding:2px 9px;font-size:11px;background:#14203388}
 .nodeLabels .tag{gap:6px;color:var(--tone);font-size:12px;border-color:color-mix(in srgb,var(--tone) 24%,transparent);background:color-mix(in srgb,var(--tone) 8%,transparent)}
