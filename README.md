@@ -421,3 +421,5 @@ node scripts/build-cities.mjs cities500.txt
 - [NS主页1](https://www.nodeseek.com/space/62619#/general)
 - [NS主页2](https://www.nodeseek.com/space/54916#/general)
 - [Linux do主页](https://linux.do/u/shum_elli/summary)
+- [NodeSeek](https://www.nodeseek.com/)
+- [LINUX DO](https://linux.do/)
