@@ -415,3 +415,9 @@ node scripts/build-cities.mjs cities500.txt
 - 界面与交互参考 [Glyphscape](https://github.com/Sa3ura/cfsm-theme-glyphscape)、[LuminaPlus](https://github.com/volcano-1025/CFSM-Theme-LuminaPlus)、[Glassmorphism](https://github.com/Gongsc/Theme-Glassmorphism)。
 - 城市表取自 [GeoNames cities500](https://download.geonames.org/export/dump/)，遵循 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。[生成脚本](scripts/build-cities.mjs)筛选城市及别名，补充常用机房缩写，经纬度保留至小数点后四位。
 - 地球与地图贴图改编自 [Solar System Scope](https://www.solarsystemscope.com/textures/)，遵循 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。海岸线与地区数据来自 [Natural Earth](https://www.naturalearthdata.com/) 和 [mledoze/countries](https://github.com/mledoze/countries)。[完整第三方声明](https://github.com/ShumTin/CFSM-Theme-Terminator/blob/dist/assets/NOTICE.txt)
+
+## 友情链接
+
+- [NS主页1](https://www.nodeseek.com/space/62619#/general)
+- [NS主页2](https://www.nodeseek.com/space/54916#/general)
+- [Linux do主页](https://linux.do/u/shum_elli/summary)
